@@ -1,18 +1,21 @@
 {
   "name": "backend",
   "version": "0.0.1",
-  "description": "",
+  "description": "Employee Leave Management System API",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "deploy": "nest deploy",
-    "format": "prettier --write \"**/*.js\"",
-    "start": "node index.js",
-    "start:dev": "nodemon",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
-    "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json"
+    "build": "nest build",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "test:cov": "jest --coverage",
+    "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -32,19 +35,21 @@
     "rxjs": "^7.2.0"
   },
   "devDependencies": {
-    "@babel/core": "8.0.1",
-    "@babel/plugin-proposal-decorators": "8.0.2",
-    "@babel/plugin-transform-runtime": "8.0.1",
-    "@babel/preset-env": "8.0.2",
-    "@babel/register": "8.0.1",
-    "@babel/runtime": "8.0.0",
+    "@nestjs/cli": "^11.0.16",
     "@nestjs/mau": "^0.2.6",
     "@nestjs/testing": "^12.0.1",
     "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^25.6.0",
     "@types/passport-jwt": "^4.0.1",
+    "@types/supertest": "^7.2.3",
     "jest": "30.4.2",
-    "nodemon": "3.1.14",
     "prettier": "3.9.6",
-    "supertest": "7.2.2"
+    "supertest": "7.2.2",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^6.0.3"
   }
 }

@@ -1,8 +1,9 @@
 {
-  "moduleFileExtensions": ["js", "json"],
+  "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
-  "testRegex": ".e2e-spec.js$",
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
   "transform": {
-    "^.+\\.js$": ["babel-jest", { "rootMode": "upward" }]
+    "^.+\\.(t|j)s$": "ts-jest"
   }
 }
