@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogTitle,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { BLUE_PALETTE } from '../../theme';
 
@@ -34,6 +35,9 @@ const ConfirmDialog = ({
   cancelText = 'Cancel',
   loading = false,
 }: ConfirmDialogProps) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const handleClose = () => {
     if (!loading) {
       onClose();
@@ -48,7 +52,7 @@ const ConfirmDialog = ({
             width: 34,
             height: 34,
             borderRadius: '50%',
-            bgcolor: '#FEF2F2',
+            bgcolor: isDark ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2',
             border: '1px solid #FECACA',
             display: 'flex',
             alignItems: 'center',
@@ -58,13 +62,16 @@ const ConfirmDialog = ({
         >
           <ErrorOutlineRounded fontSize="small" />
         </Box>
-        <Typography variant="h6" sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}>
+        <Typography
+          variant="h6"
+          sx={{ fontWeight: 700, color: 'text.primary' }}
+        >
           {title}
         </Typography>
       </DialogTitle>
 
       <DialogContent>
-        <Typography sx={{ color: BLUE_PALETTE[800] }}>{message}</Typography>
+        <Typography sx={{ color: 'text.secondary' }}>{message}</Typography>
       </DialogContent>
 
       <DialogActions sx={{ p: 2, gap: 1 }}>
@@ -73,8 +80,8 @@ const ConfirmDialog = ({
           onClick={handleClose}
           disabled={loading}
           sx={{
-            borderColor: BLUE_PALETTE[300],
-            color: BLUE_PALETTE[700],
+            borderColor: isDark ? BLUE_PALETTE[600] : BLUE_PALETTE[300],
+            color: isDark ? BLUE_PALETTE[200] : BLUE_PALETTE[700],
           }}
         >
           {cancelText}

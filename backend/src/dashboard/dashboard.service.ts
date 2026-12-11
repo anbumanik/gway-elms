@@ -1,12 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, QueryFilter } from 'mongoose';
+import type { LeaveRequest, Prisma } from '@prisma/client';
 import { AuthenticatedUser } from '../common/interfaces/auth.interface';
-import { EmployeeDocument } from '../employees/schemas/employee.schema';
-import {
-  LeaveRequest,
-  LeaveRequestDocument,
-} from '../leave-requests/schemas/leave-request.schema';
+import { PrismaService } from '../prisma/prisma.service';
 
 export interface DashboardStatistics {
   totalEmployees: number;
@@ -19,21 +14,16 @@ export interface DashboardStatistics {
 
 export interface DashboardResponse {
   statistics: DashboardStatistics;
-  recentRequests: LeaveRequestDocument[];
+  recentRequests: LeaveRequest[];
 }
 
 @Injectable()
 export class DashboardService {
-  constructor(
-    @InjectModel('Employee')
-    private readonly employeeModel: Model<EmployeeDocument>,
-    @InjectModel('LeaveRequest')
-    private readonly leaveRequestModel: Model<LeaveRequestDocument>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async getDashboardData(user?: AuthenticatedUser): Promise<DashboardResponse> {
     const today = new Date().toISOString().split('T')[0];
-    const leaveFilter: QueryFilter<LeaveRequest> =
+    const leaveFilter: Prisma.LeaveRequestWhereInput =
       user?.role === 'EMPLOYEE' ? { userId: user.userId } : {};
 
     const [
@@ -45,27 +35,30 @@ export class DashboardService {
       employeesOnLeaveToday,
       recentRequests,
     ] = await Promise.all([
-      this.employeeModel.countDocuments(),
-      this.leaveRequestModel.countDocuments(leaveFilter),
-      this.leaveRequestModel.countDocuments({
-        ...leaveFilter,
-        status: 'Pending',
+      this.prisma.employee.count(),
+      this.prisma.leaveRequest.count({ where: leaveFilter }),
+      this.prisma.leaveRequest.count({
+        where: { ...leaveFilter, status: 'Pending' },
       }),
-      this.leaveRequestModel.countDocuments({
-        ...leaveFilter,
-        status: 'Approved',
+      this.prisma.leaveRequest.count({
+        where: { ...leaveFilter, status: 'Approved' },
       }),
-      this.leaveRequestModel.countDocuments({
-        ...leaveFilter,
-        status: 'Rejected',
+      this.prisma.leaveRequest.count({
+        where: { ...leaveFilter, status: 'Rejected' },
       }),
-      this.leaveRequestModel.countDocuments({
-        ...leaveFilter,
-        status: 'Approved',
-        fromDate: { $lte: today },
-        toDate: { $gte: today },
+      this.prisma.leaveRequest.count({
+        where: {
+          ...leaveFilter,
+          status: 'Approved',
+          fromDate: { lte: today },
+          toDate: { gte: today },
+        },
       }),
-      this.leaveRequestModel.find(leaveFilter).sort({ createdAt: -1 }).limit(5),
+      this.prisma.leaveRequest.findMany({
+        where: leaveFilter,
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+      }),
     ]);
 
     return {

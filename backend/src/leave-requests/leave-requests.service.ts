@@ -4,24 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, QueryFilter, Types } from 'mongoose';
+import type { Employee, LeaveRequest, Prisma } from '@prisma/client';
 import { AuthenticatedUser } from '../common/interfaces/auth.interface';
-import { EmployeeDocument } from '../employees/schemas/employee.schema';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { ReviewLeaveRequestDto } from './dto/review-leave-request.dto';
 import { UpdateLeaveRequestDto } from './dto/update-leave-request.dto';
-import {
-  LeaveRequest,
-  LeaveRequestDocument,
-} from './schemas/leave-request.schema';
 
-export interface LeaveRequestPlain extends LeaveRequest {
-  _id: Types.ObjectId;
-}
-
-export interface EnrichedLeaveRequest extends LeaveRequestPlain {
-  id: Types.ObjectId;
+export interface EnrichedLeaveRequest extends LeaveRequest {
   leaveBalance: number;
   department: string;
   designation: string;
@@ -29,12 +19,7 @@ export interface EnrichedLeaveRequest extends LeaveRequestPlain {
 
 @Injectable()
 export class LeaveRequestsService {
-  constructor(
-    @InjectModel('LeaveRequest')
-    private readonly leaveRequestModel: Model<LeaveRequestDocument>,
-    @InjectModel('Employee')
-    private readonly employeeModel: Model<EmployeeDocument>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   calculateDays(fromDate: string, toDate: string): number {
     const start = new Date(`${fromDate}T00:00:00Z`);
@@ -53,19 +38,19 @@ export class LeaveRequestsService {
   }
 
   async enrichWithEmployeeData(
-    requests: LeaveRequestPlain[],
+    requests: LeaveRequest[],
   ): Promise<EnrichedLeaveRequest[]> {
-    const employees = await this.employeeModel.find({}).lean();
-    const empByRef = new Map(employees.map((e) => [String(e._id), e]));
+    const employees = await this.prisma.employee.findMany();
+    const empByRef = new Map(employees.map((e) => [e.id, e]));
     const empById = new Map(employees.map((e) => [e.employeeId, e]));
     const empByName = new Map(
       employees.map((e) => [e.name.toLowerCase().trim(), e]),
     );
 
     return requests.map((req) => {
-      let emp = null;
-      if (req.employeeRef && empByRef.has(String(req.employeeRef))) {
-        emp = empByRef.get(String(req.employeeRef)) || null;
+      let emp: Employee | null = null;
+      if (req.employeeRef && empByRef.has(req.employeeRef)) {
+        emp = empByRef.get(req.employeeRef) || null;
       } else if (req.employeeId && empById.has(req.employeeId)) {
         emp = empById.get(req.employeeId) || null;
       } else if (
@@ -77,7 +62,6 @@ export class LeaveRequestsService {
 
       return {
         ...req,
-        id: req._id,
         leaveBalance: emp ? emp.leaveBalance : 20,
         employeeId: emp ? emp.employeeId : req.employeeId || '',
         department: emp?.department || '',
@@ -86,90 +70,124 @@ export class LeaveRequestsService {
     });
   }
 
+  private async resolveEmployee(
+    params: {
+      employeeRef?: string | null;
+      employeeId?: string;
+      email?: string;
+      employeeName?: string;
+    },
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<Employee | null> {
+    if (params.employeeRef) {
+      const byRef = await client.employee.findUnique({
+        where: { id: params.employeeRef },
+      });
+      if (byRef) return byRef;
+    }
+
+    if (params.employeeId) {
+      const byEmpId = await client.employee.findUnique({
+        where: { employeeId: params.employeeId },
+      });
+      if (byEmpId) return byEmpId;
+    }
+
+    if (params.email) {
+      const byEmail = await client.employee.findUnique({
+        where: { email: params.email.toLowerCase() },
+      });
+      if (byEmail) return byEmail;
+    }
+
+    if (params.employeeName) {
+      const byName = await client.employee.findFirst({
+        where: {
+          name: { equals: params.employeeName.trim(), mode: 'insensitive' },
+        },
+      });
+      if (byName) return byName;
+    }
+
+    return null;
+  }
+
   async findAll(user?: AuthenticatedUser): Promise<EnrichedLeaveRequest[]> {
-    const filter: QueryFilter<LeaveRequest> =
+    const where: Prisma.LeaveRequestWhereInput =
       user?.role === 'EMPLOYEE' ? { userId: user.userId } : {};
-    const requests = await this.leaveRequestModel
-      .find(filter)
-      .sort({ createdAt: -1 })
-      .lean();
-    return this.enrichWithEmployeeData(requests as LeaveRequestPlain[]);
+
+    const requests = await this.prisma.leaveRequest.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return this.enrichWithEmployeeData(requests);
   }
 
   async findHistory(user?: AuthenticatedUser): Promise<EnrichedLeaveRequest[]> {
-    const filter: QueryFilter<LeaveRequest> = {
-      status: { $in: ['Approved', 'Rejected', 'Cancelled'] },
+    const where: Prisma.LeaveRequestWhereInput = {
+      status: { in: ['Approved', 'Rejected', 'Cancelled'] },
     };
     if (user?.role === 'EMPLOYEE') {
-      filter.userId = user.userId;
+      where.userId = user.userId;
     }
-    const requests = await this.leaveRequestModel
-      .find(filter)
-      .sort({ updatedAt: -1 })
-      .lean();
-    return this.enrichWithEmployeeData(requests as LeaveRequestPlain[]);
+
+    const requests = await this.prisma.leaveRequest.findMany({
+      where,
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    return this.enrichWithEmployeeData(requests);
   }
 
   async findOne(id: string): Promise<EnrichedLeaveRequest> {
-    const leaveRequest = await this.leaveRequestModel.findById(id).lean();
+    const leaveRequest = await this.prisma.leaveRequest.findUnique({
+      where: { id },
+    });
     if (!leaveRequest) {
       throw new NotFoundException('Leave request not found');
     }
-    const [enriched] = await this.enrichWithEmployeeData([
-      leaveRequest as LeaveRequestPlain,
-    ]);
+    const [enriched] = await this.enrichWithEmployeeData([leaveRequest]);
     return enriched;
   }
 
   async create(
     createData: CreateLeaveRequestDto,
     user?: AuthenticatedUser,
-  ): Promise<LeaveRequestDocument> {
+  ): Promise<LeaveRequest> {
     const days = this.calculateDays(createData.fromDate, createData.toDate);
 
-    let employee: EmployeeDocument | null = null;
-    if (createData.employeeRef) {
-      employee = await this.employeeModel.findById(createData.employeeRef);
-    }
-    if (!employee && createData.employeeId) {
-      employee = await this.employeeModel.findOne({
-        employeeId: createData.employeeId,
-      });
-    }
-    if (!employee && user?.email) {
-      employee = await this.employeeModel.findOne({
-        email: user.email.toLowerCase(),
-      });
-    }
-    if (!employee && createData.employeeName) {
-      employee = await this.employeeModel.findOne({
-        name: new RegExp(`^${createData.employeeName.trim()}$`, 'i'),
-      });
-    }
+    const employee = await this.resolveEmployee({
+      employeeRef: createData.employeeRef,
+      employeeId: createData.employeeId,
+      email: user?.email,
+      employeeName: createData.employeeName,
+    });
 
-    const employeeRef = employee?._id || createData.employeeRef || null;
-    const employeeId = employee?.employeeId || createData.employeeId || '';
-
-    return this.leaveRequestModel.create({
-      userId: user?.userId || null,
-      employeeRef,
-      employeeId,
-      employeeName: createData.employeeName.trim(),
-      leaveType: createData.leaveType.trim(),
-      fromDate: createData.fromDate,
-      toDate: createData.toDate,
-      days,
-      reason: createData.reason.trim(),
-      status: 'Pending',
-      comments: '',
+    return this.prisma.leaveRequest.create({
+      data: {
+        userId: user?.userId || null,
+        employeeRef: employee?.id || null,
+        employeeId: employee?.employeeId || createData.employeeId || '',
+        employeeName: createData.employeeName.trim(),
+        leaveType: createData.leaveType.trim(),
+        fromDate: createData.fromDate,
+        toDate: createData.toDate,
+        days,
+        reason: createData.reason.trim(),
+        status: 'Pending',
+        comments: '',
+      },
     });
   }
 
   async update(
     id: string,
     updateData: UpdateLeaveRequestDto,
-  ): Promise<LeaveRequestDocument> {
-    const leaveRequest = await this.leaveRequestModel.findById(id);
+  ): Promise<LeaveRequest> {
+    const leaveRequest = await this.prisma.leaveRequest.findUnique({
+      where: { id },
+    });
     if (!leaveRequest) {
       throw new NotFoundException('Leave request not found');
     }
@@ -184,36 +202,49 @@ export class LeaveRequestsService {
     const nextToDate = updateData.toDate || leaveRequest.toDate;
     const days = this.calculateDays(nextFromDate, nextToDate);
 
+    let nextEmployeeRef = leaveRequest.employeeRef;
     if (updateData.employeeRef !== undefined) {
-      leaveRequest.employeeRef = updateData.employeeRef
-        ? new Types.ObjectId(updateData.employeeRef)
-        : null;
-    }
-    if (updateData.employeeId !== undefined) {
-      leaveRequest.employeeId = updateData.employeeId;
-    }
-    if (updateData.employeeName !== undefined) {
-      leaveRequest.employeeName = updateData.employeeName.trim();
-    }
-    if (updateData.leaveType !== undefined) {
-      leaveRequest.leaveType = updateData.leaveType.trim();
-    }
-    if (updateData.reason !== undefined) {
-      leaveRequest.reason = updateData.reason.trim();
+      if (updateData.employeeRef) {
+        const matched = await this.prisma.employee.findUnique({
+          where: { id: updateData.employeeRef },
+        });
+        nextEmployeeRef = matched ? matched.id : null;
+      } else {
+        nextEmployeeRef = null;
+      }
     }
 
-    leaveRequest.fromDate = nextFromDate;
-    leaveRequest.toDate = nextToDate;
-    leaveRequest.days = days;
-
-    return leaveRequest.save();
+    return this.prisma.leaveRequest.update({
+      where: { id },
+      data: {
+        employeeRef: nextEmployeeRef,
+        employeeId:
+          updateData.employeeId !== undefined
+            ? updateData.employeeId
+            : leaveRequest.employeeId,
+        employeeName:
+          updateData.employeeName !== undefined
+            ? updateData.employeeName.trim()
+            : leaveRequest.employeeName,
+        leaveType:
+          updateData.leaveType !== undefined
+            ? updateData.leaveType.trim()
+            : leaveRequest.leaveType,
+        reason:
+          updateData.reason !== undefined
+            ? updateData.reason.trim()
+            : leaveRequest.reason,
+        fromDate: nextFromDate,
+        toDate: nextToDate,
+        days,
+      },
+    });
   }
 
-  async cancel(
-    id: string,
-    user?: AuthenticatedUser,
-  ): Promise<LeaveRequestDocument> {
-    const leaveRequest = await this.leaveRequestModel.findById(id);
+  async cancel(id: string, user?: AuthenticatedUser): Promise<LeaveRequest> {
+    const leaveRequest = await this.prisma.leaveRequest.findUnique({
+      where: { id },
+    });
     if (!leaveRequest) {
       throw new NotFoundException('Leave request not found');
     }
@@ -240,16 +271,20 @@ export class LeaveRequestsService {
       );
     }
 
-    leaveRequest.status = 'Cancelled';
-    return leaveRequest.save();
+    return this.prisma.leaveRequest.update({
+      where: { id },
+      data: { status: 'Cancelled' },
+    });
   }
 
   async review(
     id: string,
     reviewData: ReviewLeaveRequestDto,
     reviewerName = 'Admin',
-  ): Promise<LeaveRequestDocument> {
-    const leaveRequest = await this.leaveRequestModel.findById(id);
+  ): Promise<LeaveRequest> {
+    const leaveRequest = await this.prisma.leaveRequest.findUnique({
+      where: { id },
+    });
     if (!leaveRequest) {
       throw new NotFoundException('Leave request not found');
     }
@@ -260,45 +295,53 @@ export class LeaveRequestsService {
       );
     }
 
-    leaveRequest.status = reviewData.status;
-    leaveRequest.comments = (reviewData.comments || '').trim();
-    leaveRequest.reviewedBy = reviewerName;
-    leaveRequest.reviewedAt = new Date();
-
-    if (reviewData.status === 'Approved') {
-      let employee: EmployeeDocument | null = null;
-
-      if (leaveRequest.employeeRef) {
-        employee = await this.employeeModel.findById(leaveRequest.employeeRef);
-      }
-      if (!employee && leaveRequest.employeeId) {
-        employee = await this.employeeModel.findOne({
-          employeeId: leaveRequest.employeeId,
-        });
-      }
-      if (!employee && leaveRequest.employeeName) {
-        employee = await this.employeeModel.findOne({
-          name: new RegExp(`^${leaveRequest.employeeName.trim()}$`, 'i'),
-        });
-      }
-
-      if (employee) {
-        employee.leaveBalance = Math.max(
-          0,
-          employee.leaveBalance - leaveRequest.days,
+    return this.prisma.$transaction(async (tx) => {
+      if (reviewData.status === 'Approved') {
+        const employee = await this.resolveEmployee(
+          {
+            employeeRef: leaveRequest.employeeRef,
+            employeeId: leaveRequest.employeeId,
+            employeeName: leaveRequest.employeeName,
+          },
+          tx,
         );
-        await employee.save();
-      }
-    }
 
-    return leaveRequest.save();
+        if (employee) {
+          await tx.employee.update({
+            where: { id: employee.id },
+            data: {
+              leaveBalance: Math.max(
+                0,
+                employee.leaveBalance - leaveRequest.days,
+              ),
+            },
+          });
+        }
+      }
+
+      return tx.leaveRequest.update({
+        where: { id },
+        data: {
+          status: reviewData.status,
+          comments: (reviewData.comments || '').trim(),
+          reviewedBy: reviewerName,
+          reviewedAt: new Date(),
+        },
+      });
+    });
   }
 
   async remove(id: string): Promise<{ message: string }> {
-    const deleted = await this.leaveRequestModel.findByIdAndDelete(id);
-    if (!deleted) {
+    const existing = await this.prisma.leaveRequest.findUnique({
+      where: { id },
+    });
+    if (!existing) {
       throw new NotFoundException('Leave request not found');
     }
+
+    await this.prisma.leaveRequest.delete({
+      where: { id },
+    });
     return { message: 'Leave request deleted successfully' };
   }
 }

@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  useTheme,
 } from '@mui/material';
 import { ReactNode } from 'react';
 import { BLUE_PALETTE } from '../../theme';
@@ -29,6 +30,9 @@ const Modal = ({
   maxWidth = 'sm',
   fullWidth = true,
 }: ModalProps) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   return (
     <Dialog
       open={open}
@@ -38,10 +42,10 @@ const Modal = ({
     >
       <DialogTitle
         sx={{
-          bgcolor: BLUE_PALETTE[50],
-          color: BLUE_PALETTE[950],
+          bgcolor: isDark ? BLUE_PALETTE[950] : BLUE_PALETTE[50],
+          color: 'text.primary',
           fontWeight: 700,
-          borderBottom: `1px solid ${BLUE_PALETTE[100]}`,
+          borderBottom: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100]}`,
         }}
       >
         {title}
@@ -53,7 +57,7 @@ const Modal = ({
             position: 'absolute',
             right: 8,
             top: 8,
-            color: BLUE_PALETTE[800],
+            color: 'text.secondary',
             '&:hover': {
               bgcolor: '#FEF2F2',
               color: '#DC2626',
@@ -64,12 +68,24 @@ const Modal = ({
         </IconButton>
       </DialogTitle>
 
-      <DialogContent dividers sx={{ borderColor: BLUE_PALETTE[100] }}>
+      <DialogContent
+        dividers
+        sx={{
+          bgcolor: 'background.paper',
+          borderColor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100],
+        }}
+      >
         {children}
       </DialogContent>
 
       {actions && (
-        <DialogActions sx={{ px: 3, py: 1.5, bgcolor: BLUE_PALETTE[50] }}>
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 1.5,
+            bgcolor: isDark ? BLUE_PALETTE[950] : BLUE_PALETTE[50],
+          }}
+        >
           {actions}
         </DialogActions>
       )}

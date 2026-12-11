@@ -8,6 +8,7 @@ import {
   TableRow,
   TableSortLabel,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { ReactNode } from 'react';
 import { BLUE_PALETTE } from '../../theme';
@@ -45,6 +46,8 @@ const DataTable = <T extends object>({
   onSort,
   loading = false,
 }: DataTableProps<T>) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const hasRows = rows.length > 0;
 
   const renderCellContent = (row: T, column: Column<T>): ReactNode => {
@@ -65,14 +68,16 @@ const DataTable = <T extends object>({
         width: '100%',
         overflowX: 'auto',
         scrollbarWidth: 'thin',
-        border: `1px solid ${BLUE_PALETTE[200]}`,
+        border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
         borderRadius: '8px',
-        bgcolor: '#ffffff',
+        bgcolor: 'background.paper',
       }}
     >
       <Table size="small" sx={{ width: '100%', borderCollapse: 'collapse' }}>
         <TableHead>
-          <TableRow sx={{ bgcolor: BLUE_PALETTE[100] }}>
+          <TableRow
+            sx={{ bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100] }}
+          >
             {columns.map((column) => (
               <TableCell
                 key={column.field}
@@ -80,21 +85,21 @@ const DataTable = <T extends object>({
                 sx={{
                   fontWeight: 700,
                   fontSize: '0.8125rem',
-                  color: BLUE_PALETTE[950],
+                  color: isDark ? '#ffffff' : BLUE_PALETTE[950],
                   py: 1.35,
                   px: 1.75,
                   width: column.width,
-                  borderBottom: `2px solid ${BLUE_PALETTE[300]}`,
+                  borderBottom: `2px solid ${isDark ? BLUE_PALETTE[600] : BLUE_PALETTE[300]}`,
                   whiteSpace: 'nowrap',
                   verticalAlign: 'middle',
                   '& .MuiTableSortLabel-root': {
-                    color: `${BLUE_PALETTE[950]} !important`,
+                    color: `${isDark ? '#ffffff' : BLUE_PALETTE[950]} !important`,
                     fontWeight: 700,
                     '&.Mui-active': {
-                      color: `${BLUE_PALETTE[600]} !important`,
+                      color: `${isDark ? BLUE_PALETTE[200] : BLUE_PALETTE[600]} !important`,
                     },
                     '& .MuiTableSortLabel-icon': {
-                      color: `${BLUE_PALETTE[800]} !important`,
+                      color: `${isDark ? BLUE_PALETTE[200] : BLUE_PALETTE[800]} !important`,
                     },
                   },
                 }}
@@ -136,9 +141,13 @@ const DataTable = <T extends object>({
                 key={getRowId ? getRowId(row) : index}
                 hover
                 sx={{
-                  '&:nth-of-type(even)': { bgcolor: '#F8FBFF' },
+                  '&:nth-of-type(even)': {
+                    bgcolor: isDark ? 'rgba(0, 41, 102, 0.35)' : '#F8FBFF',
+                  },
                   '&:last-child td': { borderBottom: 0 },
-                  '&:hover': { bgcolor: BLUE_PALETTE[50] },
+                  '&:hover': {
+                    bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50],
+                  },
                 }}
               >
                 {columns.map((column) => (
@@ -149,8 +158,8 @@ const DataTable = <T extends object>({
                       py: 1.25,
                       px: 1.75,
                       fontSize: '0.8125rem',
-                      color: BLUE_PALETTE[950],
-                      borderBottom: `1px solid ${BLUE_PALETTE[100]}`,
+                      color: 'text.primary',
+                      borderBottom: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100]}`,
                       whiteSpace: column.nowrap ? 'nowrap' : 'normal',
                       verticalAlign: 'middle',
                       maxWidth: column.maxWidth,
@@ -169,7 +178,7 @@ const DataTable = <T extends object>({
                 align="center"
                 sx={{ py: 5 }}
               >
-                <Typography variant="body2" sx={{ color: BLUE_PALETTE[800] }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   {emptyMessage}
                 </Typography>
               </TableCell>

@@ -11,6 +11,19 @@ interface ExceptionResponseBody {
   message?: string | string[];
 }
 
+interface PrismaKnownError extends Error {
+  code: string;
+}
+
+function isPrismaKnownError(error: unknown): error is PrismaKnownError {
+  return (
+    error instanceof Error &&
+    error.name === 'PrismaClientKnownRequestError' &&
+    'code' in error &&
+    typeof (error as { code: unknown }).code === 'string'
+  );
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -38,6 +51,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
             ? body.message[0]
             : body.message;
         }
+      }
+    } else if (isPrismaKnownError(exception)) {
+      if (exception.code === 'P2002') {
+        status = HttpStatus.CONFLICT;
+        message = 'A record with this unique value already exists';
+      } else if (exception.code === 'P2025') {
+        status = HttpStatus.NOT_FOUND;
+        message = 'Requested record not found';
+      } else {
+        message = exception.message;
       }
     } else if (exception instanceof Error && exception.message) {
       message = exception.message;

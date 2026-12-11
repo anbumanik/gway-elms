@@ -13,6 +13,7 @@ import {
   Paper,
   Stack,
   Typography,
+  useTheme,
 } from '@mui/material';
 import dayjs from 'dayjs';
 import { useFormik } from 'formik';
@@ -92,6 +93,9 @@ const SUMMARY_STATUSES: LeaveRequestStatus[] = [
 ];
 
 function LeaveRequests() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const dispatch = useAppDispatch();
 
   const user = useAppSelector((state) => state.auth.user);
@@ -351,8 +355,10 @@ function LeaveRequests() {
                     aria-label="Edit request"
                     title="Edit Pending Request"
                     sx={{
-                      color: BLUE_PALETTE[600],
-                      '&:hover': { bgcolor: BLUE_PALETTE[50] },
+                      color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[600],
+                      '&:hover': {
+                        bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50],
+                      },
                     }}
                   >
                     <EditOutlined fontSize="small" />
@@ -369,8 +375,12 @@ function LeaveRequests() {
                     aria-label="Cancel request"
                     title="Cancel Request"
                     sx={{
-                      color: '#D97706',
-                      '&:hover': { bgcolor: '#FFFBEB' },
+                      color: isDark ? '#FBBF24' : '#D97706',
+                      '&:hover': {
+                        bgcolor: isDark
+                          ? 'rgba(217, 119, 6, 0.16)'
+                          : '#FFFBEB',
+                      },
                     }}
                   >
                     <CancelOutlined fontSize="small" />
@@ -385,8 +395,12 @@ function LeaveRequests() {
                       aria-label="Approve request"
                       title="Approve Request"
                       sx={{
-                        color: '#15803D',
-                        '&:hover': { bgcolor: '#F0FDF4' },
+                        color: isDark ? '#4ADE80' : '#15803D',
+                        '&:hover': {
+                          bgcolor: isDark
+                            ? 'rgba(21, 128, 61, 0.16)'
+                            : '#F0FDF4',
+                        },
                       }}
                     >
                       <CheckCircleOutlineRounded fontSize="small" />
@@ -398,8 +412,12 @@ function LeaveRequests() {
                       aria-label="Reject request"
                       title="Reject Request"
                       sx={{
-                        color: '#DC2626',
-                        '&:hover': { bgcolor: '#FEF2F2' },
+                        color: isDark ? '#F87171' : '#DC2626',
+                        '&:hover': {
+                          bgcolor: isDark
+                            ? 'rgba(220, 38, 38, 0.16)'
+                            : '#FEF2F2',
+                        },
                       }}
                     >
                       <HighlightOffRounded fontSize="small" />
@@ -433,7 +451,7 @@ function LeaveRequests() {
         <Box>
           <Typography
             variant="h5"
-            sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+            sx={{ fontWeight: 700, color: 'text.primary' }}
           >
             Leave Requests
           </Typography>
@@ -497,7 +515,11 @@ function LeaveRequests() {
       )}
 
       <Paper
-        sx={{ p: 2, borderRadius: 3, border: `1px solid ${BLUE_PALETTE[200]}` }}
+        sx={{
+          p: 2,
+          borderRadius: 3,
+          border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
+        }}
       >
         <Box sx={{ mb: 2, maxWidth: 350 }}>
           <SearchBox
@@ -716,8 +738,8 @@ function LeaveRequests() {
               sx={{
                 p: 2,
                 borderRadius: 2,
-                bgcolor: BLUE_PALETTE[50],
-                border: `1px solid ${BLUE_PALETTE[200]}`,
+                bgcolor: isDark ? BLUE_PALETTE[950] : BLUE_PALETTE[50],
+                border: `1px solid ${isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200]}`,
               }}
             >
               <Stack spacing={1}>

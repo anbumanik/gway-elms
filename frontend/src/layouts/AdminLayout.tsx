@@ -39,7 +39,13 @@ const AdminLayout = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: BLUE_PALETTE[50] }}>
+    <Box
+      sx={{
+        display: 'flex',
+        minHeight: '100vh',
+        bgcolor: 'background.default',
+      }}
+    >
       <Drawer
         variant="temporary"
         open={sidebarOpen}

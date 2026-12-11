@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
-import type { ActiveStatus } from '../../departments/schemas/department.schema';
+import type { ActiveStatus } from '../../common/interfaces/domain.types';
 
 export class UpdateLeaveTypeDto {
   @IsOptional()

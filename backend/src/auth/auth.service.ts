@@ -8,18 +8,17 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { InjectModel } from '@nestjs/mongoose';
+import type { User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import { Model, Types } from 'mongoose';
 import { JwtPayload, UserRole } from '../common/interfaces/auth.interface';
+import { PrismaService } from '../prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { UserDocument } from './schemas/user.schema';
 
 export interface FormattedUser {
-  id: Types.ObjectId;
+  id: string;
   name: string;
   email: string;
   phone: string;
@@ -34,7 +33,7 @@ export interface FormattedUser {
 @Injectable()
 export class AuthService implements OnModuleInit {
   constructor(
-    @InjectModel('User') private readonly userModel: Model<UserDocument>,
+    private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -78,27 +77,31 @@ export class AuthService implements OnModuleInit {
     ];
 
     for (const account of defaultAccounts) {
-      const exists = await this.userModel.findOne({ email: account.email });
+      const exists = await this.prisma.user.findUnique({
+        where: { email: account.email },
+      });
       if (!exists) {
         const hashedPassword = await bcrypt.hash(account.password, 10);
-        await this.userModel.create({
-          ...account,
-          password: hashedPassword,
-          isActive: true,
+        await this.prisma.user.create({
+          data: {
+            ...account,
+            password: hashedPassword,
+            isActive: true,
+          },
         });
       }
     }
   }
 
-  formatUser(user: UserDocument): FormattedUser {
+  formatUser(user: User): FormattedUser {
     return {
-      id: user._id,
+      id: user.id,
       name: user.name,
       email: user.email,
       phone: user.phone || '',
       department: user.department || '',
       designation: user.designation || '',
-      role: user.role,
+      role: user.role as UserRole,
       isActive: user.isActive,
       isTemporaryPassword: Boolean(user.isTemporaryPassword),
       tempPasswordExpires: user.tempPasswordExpires || null,
@@ -114,28 +117,32 @@ export class AuthService implements OnModuleInit {
       registerData;
     const normalizedEmail = email.trim().toLowerCase();
 
-    const existingUser = await this.userModel.findOne({ email: normalizedEmail });
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
     if (existingUser) {
       throw new ConflictException('Email already registered');
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const newUser = await this.userModel.create({
-      name: name.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
-      phone: phone || '',
-      department: department || 'General',
-      designation: designation || 'Employee',
-      role: role || 'EMPLOYEE',
+    const newUser = await this.prisma.user.create({
+      data: {
+        name: name.trim(),
+        email: normalizedEmail,
+        password: hashedPassword,
+        phone: phone || '',
+        department: department || 'General',
+        designation: designation || 'Employee',
+        role: role || 'EMPLOYEE',
+      },
     });
 
     const payload: JwtPayload = {
-      sub: newUser._id.toString(),
+      sub: newUser.id,
       email: newUser.email,
       name: newUser.name,
-      role: newUser.role,
+      role: newUser.role as UserRole,
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -155,9 +162,9 @@ export class AuthService implements OnModuleInit {
     const { email, password } = loginData;
     const normalizedEmail = email.trim().toLowerCase();
 
-    const user = await this.userModel
-      .findOne({ email: normalizedEmail })
-      .select('+password');
+    const user = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
 
     if (!user) {
       throw new UnauthorizedException('Invalid email or password');
@@ -182,10 +189,10 @@ export class AuthService implements OnModuleInit {
     }
 
     const payload: JwtPayload = {
-      sub: user._id.toString(),
+      sub: user.id,
       email: user.email,
       name: user.name,
-      role: user.role,
+      role: user.role as UserRole,
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -198,7 +205,9 @@ export class AuthService implements OnModuleInit {
   }
 
   async getProfile(userId: string): Promise<FormattedUser> {
-    const user = await this.userModel.findById(userId);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -210,7 +219,9 @@ export class AuthService implements OnModuleInit {
     userId: string,
     updateData: UpdateProfileDto,
   ): Promise<{ message: string; user: FormattedUser }> {
-    const user = await this.userModel.findById(userId);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -221,31 +232,41 @@ export class AuthService implements OnModuleInit {
       );
     }
 
+    let nextEmail = user.email;
     if (updateData.email) {
       const normalizedEmail = updateData.email.trim().toLowerCase();
       if (normalizedEmail !== user.email) {
-        const emailExists = await this.userModel.findOne({
-          email: normalizedEmail,
+        const emailExists = await this.prisma.user.findUnique({
+          where: { email: normalizedEmail },
         });
         if (emailExists) {
           throw new ConflictException('Email is already in use');
         }
-        user.email = normalizedEmail;
+        nextEmail = normalizedEmail;
       }
     }
 
-    if (updateData.name !== undefined) user.name = updateData.name.trim();
-    if (updateData.phone !== undefined) user.phone = updateData.phone.trim();
-    if (updateData.department !== undefined)
-      user.department = updateData.department.trim();
-    if (updateData.designation !== undefined)
-      user.designation = updateData.designation.trim();
-
-    await user.save();
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        email: nextEmail,
+        name: updateData.name !== undefined ? updateData.name.trim() : user.name,
+        phone:
+          updateData.phone !== undefined ? updateData.phone.trim() : user.phone,
+        department:
+          updateData.department !== undefined
+            ? updateData.department.trim()
+            : user.department,
+        designation:
+          updateData.designation !== undefined
+            ? updateData.designation.trim()
+            : user.designation,
+      },
+    });
 
     return {
       message: 'Profile updated successfully',
-      user: this.formatUser(user),
+      user: this.formatUser(updatedUser),
     };
   }
 
@@ -255,7 +276,9 @@ export class AuthService implements OnModuleInit {
   ): Promise<{ message: string; user: FormattedUser }> {
     const { currentPassword, newPassword } = passwordData;
 
-    const user = await this.userModel.findById(userId).select('+password');
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -265,14 +288,20 @@ export class AuthService implements OnModuleInit {
       throw new BadRequestException('Current password is incorrect');
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
-    user.isTemporaryPassword = false;
-    user.tempPasswordExpires = null;
-    await user.save();
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: hashedPassword,
+        isTemporaryPassword: false,
+        tempPasswordExpires: null,
+      },
+    });
 
     return {
       message: 'Password updated successfully',
-      user: this.formatUser(user),
+      user: this.formatUser(updatedUser),
     };
   }
 }

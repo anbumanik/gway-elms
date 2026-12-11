@@ -12,6 +12,7 @@ import {
   Paper,
   Stack,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { useFormik } from 'formik';
 import { ChangeEvent, useEffect, useMemo, useState } from 'react';
@@ -105,6 +106,9 @@ const validationSchema = Yup.object({
 });
 
 const Employees = () => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const dispatch = useAppDispatch();
   const { items: employees, total, loading, submitting, error } = useAppSelector(
     (state) => state.employees,
@@ -311,8 +315,8 @@ const Employees = () => {
             onClick={() => handleOpenEdit(row)}
             aria-label="Edit employee"
             sx={{
-              color: BLUE_PALETTE[600],
-              '&:hover': { bgcolor: BLUE_PALETTE[50] },
+              color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[600],
+              '&:hover': { bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50] },
             }}
           >
             <EditOutlined fontSize="small" />
@@ -326,8 +330,10 @@ const Employees = () => {
             }}
             aria-label="Delete employee"
             sx={{
-              color: '#DC2626',
-              '&:hover': { bgcolor: '#FEF2F2' },
+              color: isDark ? '#F87171' : '#DC2626',
+              '&:hover': {
+                bgcolor: isDark ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2',
+              },
             }}
           >
             <DeleteOutlineRounded fontSize="small" />
@@ -357,11 +363,11 @@ const Employees = () => {
           <Box>
             <Typography
               variant="h5"
-              sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+              sx={{ fontWeight: 700, color: 'text.primary' }}
             >
               {selectedEmployee ? 'Edit Employee' : 'Add New Employee'}
             </Typography>
-            <Typography variant="body2" sx={{ color: BLUE_PALETTE[800] }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {selectedEmployee
                 ? 'Update employee details and save changes'
                 : 'Fill in the employee details below'}
@@ -382,7 +388,7 @@ const Employees = () => {
           sx={{
             p: { xs: 2.5, md: 3.5 },
             borderRadius: 3,
-            border: `1px solid ${BLUE_PALETTE[200]}`,
+            border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
           }}
         >
           <Box component="form" onSubmit={formik.handleSubmit}>
@@ -533,7 +539,12 @@ const Employees = () => {
               />
             </Box>
 
-            <Divider sx={{ my: 3, borderColor: BLUE_PALETTE[100] }} />
+            <Divider
+              sx={{
+                my: 3,
+                borderColor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100],
+              }}
+            />
 
             <Box
               sx={{
@@ -577,11 +588,11 @@ const Employees = () => {
         <Box>
           <Typography
             variant="h5"
-            sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+            sx={{ fontWeight: 700, color: 'text.primary' }}
           >
             Employees
           </Typography>
-          <Typography variant="body2" sx={{ color: BLUE_PALETTE[800] }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Manage your organization&apos;s employees
           </Typography>
         </Box>
@@ -605,7 +616,7 @@ const Employees = () => {
         sx={{
           p: 2.5,
           borderRadius: 3,
-          border: `1px solid ${BLUE_PALETTE[200]}`,
+          border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
         }}
       >
         <Box
@@ -620,7 +631,7 @@ const Employees = () => {
         >
           <Typography
             variant="h6"
-            sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+            sx={{ fontWeight: 700, color: 'text.primary' }}
           >
             Employee List ({total})
           </Typography>

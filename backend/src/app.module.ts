@@ -1,15 +1,15 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
+import { ConfigModule } from '@nestjs/config';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
-import { EmployeesModule } from './employees/employees.module';
-import { DepartmentsModule } from './departments/departments.module';
-import { LeaveTypesModule } from './leave-types/leave-types.module';
-import { LeaveRequestsModule } from './leave-requests/leave-requests.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { DepartmentsModule } from './departments/departments.module';
+import { EmployeesModule } from './employees/employees.module';
+import { LeaveRequestsModule } from './leave-requests/leave-requests.module';
+import { LeaveTypesModule } from './leave-types/leave-types.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
@@ -17,13 +17,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
       isGlobal: true,
     }),
 
-    MongooseModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>('MONGODB_URI'),
-      }),
-    }),
+    PrismaModule,
 
     AuthModule,
     EmployeesModule,

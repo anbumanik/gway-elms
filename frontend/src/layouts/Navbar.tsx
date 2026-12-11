@@ -5,6 +5,7 @@ import {
   DarkModeOutlined,
   HighlightOffRounded,
   HourglassEmptyRounded,
+  LightModeOutlined,
   LogoutRounded,
   MenuRounded,
   NotificationsNoneRounded,
@@ -24,9 +25,11 @@ import {
   Menu,
   Stack,
   Toolbar,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { MouseEvent, useMemo, useState } from 'react';
+import { useThemeMode } from '../context/themeMode';
 import { useAppSelector } from '../redux/hooks';
 import { BLUE_PALETTE } from '../theme';
 import type { LeaveRequest, User } from '../types';
@@ -54,6 +57,9 @@ const Navbar = ({
   onLogout,
   user,
 }: NavbarProps) => {
+  const { mode, toggleMode } = useThemeMode();
+  const isDark = mode === 'dark';
+
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [notificationOpen, setNotificationOpen] = useState(false);
 
@@ -138,11 +144,16 @@ const Navbar = ({
         color="inherit"
         sx={{
           width: '100%',
-          bgcolor: BLUE_PALETTE[900],
+          background: isDark
+            ? `linear-gradient(90deg, ${BLUE_PALETTE[900]} 0%, ${BLUE_PALETTE[800]} 100%)`
+            : `linear-gradient(90deg, ${BLUE_PALETTE[800]} 0%, ${BLUE_PALETTE[700]} 55%, ${BLUE_PALETTE[600]} 100%)`,
           color: '#ffffff',
-          borderBottom: `1px solid ${BLUE_PALETTE[700]}`,
-          boxShadow: '0 4px 16px rgba(0, 14, 36, 0.16)',
+          borderBottom: `1px solid ${isDark ? BLUE_PALETTE[400] : BLUE_PALETTE[400]}`,
+          boxShadow: isDark
+            ? '0 6px 20px rgba(0, 0, 0, 0.45)'
+            : '0 6px 20px rgba(0, 41, 102, 0.22)',
           zIndex: (theme) => theme.zIndex.drawer + 2,
+          transition: 'background 0.25s ease, border-color 0.25s ease',
         }}
       >
         <Toolbar sx={{ justifyContent: 'space-between', px: { xs: 2, md: 3 } }}>
@@ -152,14 +163,21 @@ const Navbar = ({
               aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
               sx={{
                 color: '#ffffff',
-                bgcolor: sidebarOpen ? BLUE_PALETTE[500] : BLUE_PALETTE[800],
-                border: `1px solid ${sidebarOpen ? BLUE_PALETTE[300] : BLUE_PALETTE[600]}`,
+                bgcolor: sidebarOpen
+                  ? BLUE_PALETTE[500]
+                  : 'rgba(255, 255, 255, 0.14)',
+                border: `1px solid ${
+                  sidebarOpen
+                    ? BLUE_PALETTE[200]
+                    : 'rgba(204, 224, 255, 0.35)'
+                }`,
                 borderRadius: '6px',
                 p: 0.85,
                 transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
                 '&:hover': {
                   bgcolor: BLUE_PALETTE[500],
-                  borderColor: BLUE_PALETTE[400],
+                  borderColor: BLUE_PALETTE[200],
+                  color: '#ffffff',
                   transform: 'translate(2px, -2px)',
                   boxShadow: '0 6px 14px rgba(0, 102, 255, 0.35)',
                 },
@@ -172,7 +190,14 @@ const Navbar = ({
               )}
             </IconButton>
 
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#ffffff' }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 700,
+                color: '#ffffff',
+                letterSpacing: '0.01em',
+              }}
+            >
               Employee Leave Management
             </Typography>
           </Box>
@@ -183,14 +208,15 @@ const Navbar = ({
               aria-label="Notifications"
               sx={{
                 color: '#ffffff',
-                bgcolor: BLUE_PALETTE[800],
-                border: `1px solid ${BLUE_PALETTE[600]}`,
+                bgcolor: 'rgba(255, 255, 255, 0.14)',
+                border: '1px solid rgba(204, 224, 255, 0.35)',
                 borderRadius: '6px',
                 p: 0.85,
                 transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
                 '&:hover': {
                   bgcolor: BLUE_PALETTE[500],
-                  borderColor: BLUE_PALETTE[300],
+                  borderColor: BLUE_PALETTE[200],
+                  color: '#ffffff',
                   transform: 'translate(2px, -2px)',
                   boxShadow: '0 6px 14px rgba(0, 102, 255, 0.35)',
                 },
@@ -213,25 +239,37 @@ const Navbar = ({
               </Badge>
             </IconButton>
 
-            <IconButton
-              aria-label="Theme mode"
-              sx={{
-                color: BLUE_PALETTE[100],
-                bgcolor: BLUE_PALETTE[800],
-                border: `1px solid ${BLUE_PALETTE[600]}`,
-                borderRadius: '6px',
-                p: 0.85,
-                transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                '&:hover': {
-                  bgcolor: BLUE_PALETTE[500],
-                  borderColor: BLUE_PALETTE[300],
-                  color: '#ffffff',
-                  transform: 'translate(2px, -2px)',
-                },
-              }}
+            <Tooltip
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              <DarkModeOutlined fontSize="small" />
-            </IconButton>
+              <IconButton
+                onClick={toggleMode}
+                aria-label={
+                  isDark ? 'Switch to light mode' : 'Switch to dark mode'
+                }
+                sx={{
+                  color: isDark ? '#FDE047' : '#ffffff',
+                  bgcolor: 'rgba(255, 255, 255, 0.14)',
+                  border: '1px solid rgba(204, 224, 255, 0.35)',
+                  borderRadius: '6px',
+                  p: 0.85,
+                  transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                  '&:hover': {
+                    bgcolor: BLUE_PALETTE[500],
+                    borderColor: BLUE_PALETTE[200],
+                    color: isDark ? '#FEF08A' : '#ffffff',
+                    transform: 'translate(2px, -2px)',
+                    boxShadow: '0 6px 14px rgba(0, 102, 255, 0.35)',
+                  },
+                }}
+              >
+                {isDark ? (
+                  <LightModeOutlined fontSize="small" />
+                ) : (
+                  <DarkModeOutlined fontSize="small" />
+                )}
+              </IconButton>
+            </Tooltip>
 
             <IconButton
               onClick={handleOpenMenu}
@@ -270,8 +308,9 @@ const Navbar = ({
                     mt: 1.2,
                     minWidth: 210,
                     borderRadius: '8px',
-                    border: `1px solid ${BLUE_PALETTE[200]}`,
-                    boxShadow: '0 12px 28px rgba(0, 20, 51, 0.18)',
+                    bgcolor: 'background.paper',
+                    border: `1px solid ${isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200]}`,
+                    boxShadow: '0 12px 28px rgba(0, 20, 51, 0.24)',
                     p: 1.5,
                   },
                 },
@@ -281,11 +320,11 @@ const Navbar = ({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <PersonRounded
                     fontSize="small"
-                    sx={{ color: BLUE_PALETTE[600] }}
+                    sx={{ color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[600] }}
                   />
                   <Typography
                     variant="body2"
-                    sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+                    sx={{ fontWeight: 700, color: 'text.primary' }}
                   >
                     {displayName}
                   </Typography>
@@ -294,7 +333,7 @@ const Navbar = ({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <BadgeRounded
                     fontSize="small"
-                    sx={{ color: BLUE_PALETTE[500] }}
+                    sx={{ color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[500] }}
                   />
                   <Chip
                     label={userRole}
@@ -304,9 +343,9 @@ const Navbar = ({
                       fontWeight: 700,
                       height: 22,
                       borderRadius: '6px',
-                      bgcolor: BLUE_PALETTE[50],
-                      color: BLUE_PALETTE[600],
-                      border: `1px solid ${BLUE_PALETTE[300]}`,
+                      bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50],
+                      color: isDark ? BLUE_PALETTE[100] : BLUE_PALETTE[600],
+                      border: `1px solid ${isDark ? BLUE_PALETTE[600] : BLUE_PALETTE[300]}`,
                     }}
                   />
                 </Box>
@@ -343,8 +382,8 @@ const Navbar = ({
           zIndex: (theme) => theme.zIndex.drawer + 3,
           '& .MuiDrawer-paper': {
             width: { xs: 300, sm: 340 },
-            bgcolor: '#ffffff',
-            borderLeft: `1px solid ${BLUE_PALETTE[200]}`,
+            bgcolor: 'background.paper',
+            borderLeft: `1px solid ${isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200]}`,
           },
         }}
       >
@@ -394,16 +433,23 @@ const Navbar = ({
           </IconButton>
         </Box>
 
-        <Box sx={{ p: 2, overflowY: 'auto', flex: 1, bgcolor: BLUE_PALETTE[50] }}>
+        <Box
+          sx={{
+            p: 2,
+            overflowY: 'auto',
+            flex: 1,
+            bgcolor: isDark ? BLUE_PALETTE[950] : BLUE_PALETTE[50],
+          }}
+        >
           {notifications.length === 0 ? (
             <Box
               sx={{
                 textAlign: 'center',
                 py: 6,
                 px: 2,
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 borderRadius: '8px',
-                border: `1px solid ${BLUE_PALETTE[100]}`,
+                border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100]}`,
               }}
             >
               <NotificationsPausedRounded
@@ -411,7 +457,7 @@ const Navbar = ({
               />
               <Typography
                 variant="body2"
-                sx={{ fontWeight: 600, color: BLUE_PALETTE[900] }}
+                sx={{ fontWeight: 600, color: 'text.primary' }}
               >
                 No notifications yet
               </Typography>
@@ -428,8 +474,8 @@ const Navbar = ({
                     sx={{
                       p: 1.5,
                       borderRadius: '8px',
-                      bgcolor: '#ffffff',
-                      border: `1px solid ${BLUE_PALETTE[200]}`,
+                      bgcolor: 'background.paper',
+                      border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
                       borderLeft: `4px solid ${
                         isApproved
                           ? '#15803D'
@@ -437,7 +483,9 @@ const Navbar = ({
                             ? '#DC2626'
                             : BLUE_PALETTE[500]
                       }`,
-                      boxShadow: '0 2px 8px rgba(0, 20, 51, 0.05)',
+                      boxShadow: isDark
+                        ? '0 2px 8px rgba(0, 0, 0, 0.3)'
+                        : '0 2px 8px rgba(0, 20, 51, 0.05)',
                     }}
                   >
                     <Box
@@ -450,17 +498,17 @@ const Navbar = ({
                       {isApproved ? (
                         <CheckCircleRounded
                           fontSize="small"
-                          sx={{ color: '#15803D', mt: 0.2 }}
+                          sx={{ color: '#22C55E', mt: 0.2 }}
                         />
                       ) : isRejected ? (
                         <HighlightOffRounded
                           fontSize="small"
-                          sx={{ color: '#DC2626', mt: 0.2 }}
+                          sx={{ color: '#EF4444', mt: 0.2 }}
                         />
                       ) : (
                         <HourglassEmptyRounded
                           fontSize="small"
-                          sx={{ color: BLUE_PALETTE[500], mt: 0.2 }}
+                          sx={{ color: BLUE_PALETTE[400], mt: 0.2 }}
                         />
                       )}
 
@@ -469,7 +517,7 @@ const Navbar = ({
                           variant="body2"
                           sx={{
                             fontWeight: 700,
-                            color: BLUE_PALETTE[950],
+                            color: 'text.primary',
                             mb: 0.2,
                           }}
                         >
@@ -479,7 +527,7 @@ const Navbar = ({
                           variant="body2"
                           sx={{
                             fontSize: '0.8rem',
-                            color: BLUE_PALETTE[800],
+                            color: 'text.secondary',
                             lineHeight: 1.4,
                           }}
                         >
@@ -490,7 +538,7 @@ const Navbar = ({
                           sx={{
                             display: 'block',
                             mt: 0.6,
-                            color: BLUE_PALETTE[600],
+                            color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[600],
                             fontWeight: 600,
                           }}
                         >

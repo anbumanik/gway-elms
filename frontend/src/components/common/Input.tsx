@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import TextField, { TextFieldProps } from '@mui/material/TextField';
 import { ChangeEvent, InputHTMLAttributes } from 'react';
 import { BLUE_PALETTE } from '../../theme';
@@ -41,6 +41,9 @@ const Input = ({
   sx = {},
   ...restProps
 }: InputProps) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const handleInputChange = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
@@ -69,7 +72,7 @@ const Input = ({
             display: 'block',
             fontSize: '0.8125rem',
             fontWeight: 600,
-            color: BLUE_PALETTE[900],
+            color: 'text.primary',
             mb: 0.6,
           }}
         >
@@ -108,25 +111,25 @@ const Input = ({
         }}
         sx={{
           '& .MuiOutlinedInput-root': {
-            borderRadius: 2,
-            bgcolor: '#ffffff',
+            borderRadius: '6px',
+            bgcolor: isDark ? BLUE_PALETTE[950] : '#ffffff',
             fontSize: '0.875rem',
             '& fieldset': {
-              borderColor: BLUE_PALETTE[200],
+              borderColor: isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200],
             },
             '&:hover fieldset': {
-              borderColor: BLUE_PALETTE[500],
+              borderColor: isDark ? BLUE_PALETTE[400] : BLUE_PALETTE[500],
             },
             '&.Mui-focused fieldset': {
-              borderColor: BLUE_PALETTE[500],
+              borderColor: BLUE_PALETTE[400],
             },
             '&.Mui-disabled': {
-              bgcolor: BLUE_PALETTE[50],
+              bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50],
             },
             '&.Mui-disabled .MuiOutlinedInput-input, & .MuiInputBase-input.Mui-disabled, & input:disabled':
               {
-                color: '#000000 !important',
-                WebkitTextFillColor: '#000000 !important',
+                color: `${isDark ? '#E5F0FF' : '#000000'} !important`,
+                WebkitTextFillColor: `${isDark ? '#E5F0FF' : '#000000'} !important`,
                 fontWeight: 500,
                 opacity: 1,
               },

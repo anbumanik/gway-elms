@@ -6,6 +6,7 @@ import {
   Select as MuiSelect,
   SelectChangeEvent,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { FocusEventHandler } from 'react';
 import { BLUE_PALETTE } from '../../theme';
@@ -40,6 +41,9 @@ const Select = ({
   disabled = false,
   fullWidth = true,
 }: SelectProps) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   return (
     <Box sx={{ width: fullWidth ? '100%' : 'auto' }}>
       {label && (
@@ -50,7 +54,7 @@ const Select = ({
             display: 'block',
             fontSize: '0.8125rem',
             fontWeight: 600,
-            color: BLUE_PALETTE[900],
+            color: 'text.primary',
             mb: 0.6,
           }}
         >
@@ -77,17 +81,17 @@ const Select = ({
           onBlur={onBlur}
           displayEmpty
           sx={{
-            borderRadius: 2,
-            bgcolor: '#ffffff',
+            borderRadius: '6px',
+            bgcolor: isDark ? BLUE_PALETTE[950] : '#ffffff',
             fontSize: '0.875rem',
             '& .MuiOutlinedInput-notchedOutline': {
-              borderColor: BLUE_PALETTE[200],
+              borderColor: isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200],
             },
             '&:hover .MuiOutlinedInput-notchedOutline': {
-              borderColor: BLUE_PALETTE[500],
+              borderColor: isDark ? BLUE_PALETTE[400] : BLUE_PALETTE[500],
             },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-              borderColor: BLUE_PALETTE[500],
+              borderColor: BLUE_PALETTE[400],
             },
           }}
           renderValue={(selected) => {

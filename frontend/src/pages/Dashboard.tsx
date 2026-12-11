@@ -14,6 +14,7 @@ import {
   CardContent,
   Divider,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { useEffect } from 'react';
 
@@ -94,6 +95,9 @@ const leaveRequestColumns: Column<LeaveRequest>[] = [
 ];
 
 const Dashboard = () => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const { statistics, recentRequests, loading, error } = useAppSelector(
@@ -120,7 +124,7 @@ const Dashboard = () => {
   return (
     <Box
       sx={{
-        bgcolor: BLUE_PALETTE[50],
+        bgcolor: 'background.default',
         minHeight: 'calc(100vh - 64px)',
         width: '100%',
         p: 1,
@@ -128,10 +132,10 @@ const Dashboard = () => {
       }}
     >
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}>
+        <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary' }}>
           Dashboard
         </Typography>
-        <Typography variant="body2" sx={{ color: BLUE_PALETTE[800] }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           Overview of workforce and leave activity
         </Typography>
       </Box>
@@ -158,12 +162,14 @@ const Dashboard = () => {
               key={card.key}
               sx={{
                 borderRadius: 3,
-                border: `1px solid ${BLUE_PALETTE[200]}`,
-                boxShadow: '0 4px 12px rgba(0, 20, 51, 0.06)',
+                border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
+                boxShadow: isDark
+                  ? '0 4px 14px rgba(0, 0, 0, 0.35)'
+                  : '0 4px 12px rgba(0, 20, 51, 0.06)',
                 transition: 'transform 0.2s ease, box-shadow 0.2s ease',
                 '&:hover': {
                   transform: 'translateY(-2px)',
-                  boxShadow: '0 8px 20px rgba(0, 102, 255, 0.12)',
+                  boxShadow: '0 8px 20px rgba(0, 102, 255, 0.16)',
                 },
               }}
             >
@@ -182,7 +188,7 @@ const Dashboard = () => {
                       sx={{
                         fontSize: '0.78rem',
                         fontWeight: 600,
-                        color: BLUE_PALETTE[800],
+                        color: 'text.secondary',
                         mb: 0.5,
                       }}
                     >
@@ -193,7 +199,7 @@ const Dashboard = () => {
                       variant="h5"
                       sx={{
                         fontWeight: 800,
-                        color: BLUE_PALETTE[950],
+                        color: 'text.primary',
                         fontSize: '1.35rem',
                       }}
                     >
@@ -205,9 +211,12 @@ const Dashboard = () => {
                     sx={{
                       width: 44,
                       height: 44,
-                      bgcolor: card.bgColor,
-                      color: card.color,
-                      border: `1px solid ${card.color}30`,
+                      bgcolor: isDark ? `${card.color}28` : card.bgColor,
+                      color:
+                        isDark && card.color.startsWith('#00')
+                          ? BLUE_PALETTE[300]
+                          : card.color,
+                      border: `1px solid ${card.color}40`,
                     }}
                   >
                     <Icon fontSize="small" />
@@ -219,24 +228,34 @@ const Dashboard = () => {
         })}
       </Box>
 
-      <Card sx={{ borderRadius: 3, border: `1px solid ${BLUE_PALETTE[200]}` }}>
+      <Card
+        sx={{
+          borderRadius: 3,
+          border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
+        }}
+      >
         <CardContent sx={{ p: { xs: 2, md: 3 } }}>
           <Box sx={{ mb: 1.5 }}>
             <Typography
               variant="h6"
-              sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+              sx={{ fontWeight: 700, color: 'text.primary' }}
             >
               Recent Leave Requests
             </Typography>
             <Typography
               variant="body2"
-              sx={{ fontSize: '0.8rem', color: BLUE_PALETTE[800] }}
+              sx={{ fontSize: '0.8rem', color: 'text.secondary' }}
             >
               Latest employee leave applications
             </Typography>
           </Box>
 
-          <Divider sx={{ mb: 2, borderColor: BLUE_PALETTE[200] }} />
+          <Divider
+            sx={{
+              mb: 2,
+              borderColor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200],
+            }}
+          />
 
           <DataTable<LeaveRequest>
             columns={leaveRequestColumns}

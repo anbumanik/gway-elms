@@ -16,6 +16,7 @@ import {
   Paper,
   Stack,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { useFormik } from 'formik';
 import { useEffect } from 'react';
@@ -50,6 +51,9 @@ const PASSWORD_VALIDATION_SCHEMA = Yup.object({
 });
 
 function Profile() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const dispatch = useAppDispatch();
   const { user: profile, profileLoading, passwordLoading } = useAppSelector(
     (state) => state.auth,
@@ -97,11 +101,11 @@ function Profile() {
       <Box sx={{ mb: 2.5 }}>
         <Typography
           variant="h5"
-          sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+          sx={{ fontWeight: 700, color: 'text.primary' }}
         >
           My Profile
         </Typography>
-        <Typography variant="body2" sx={{ color: BLUE_PALETTE[800] }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           Account overview and security settings
         </Typography>
       </Box>
@@ -245,7 +249,7 @@ function Profile() {
           sx={{
             p: { xs: 2.5, md: 3 },
             borderRadius: '10px',
-            border: `1px solid ${BLUE_PALETTE[200]}`,
+            border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1.5 }}>
@@ -254,12 +258,12 @@ function Profile() {
                 width: 34,
                 height: 34,
                 borderRadius: '6px',
-                bgcolor: BLUE_PALETTE[50],
-                color: BLUE_PALETTE[600],
+                bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50],
+                color: isDark ? BLUE_PALETTE[200] : BLUE_PALETTE[600],
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: `1px solid ${BLUE_PALETTE[200]}`,
+                border: `1px solid ${isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200]}`,
               }}
             >
               <PersonRounded fontSize="small" />
@@ -267,17 +271,22 @@ function Profile() {
             <Box>
               <Typography
                 variant="subtitle1"
-                sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+                sx={{ fontWeight: 700, color: 'text.primary' }}
               >
                 Personal &amp; Work Details
               </Typography>
-              <Typography variant="caption" sx={{ color: BLUE_PALETTE[700] }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 Read-only organization profile information
               </Typography>
             </Box>
           </Box>
 
-          <Divider sx={{ mb: 2.5, borderColor: BLUE_PALETTE[100] }} />
+          <Divider
+            sx={{
+              mb: 2.5,
+              borderColor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100],
+            }}
+          />
 
           <Box
             sx={{
@@ -330,7 +339,7 @@ function Profile() {
           sx={{
             p: { xs: 2.5, md: 3 },
             borderRadius: '10px',
-            border: `1px solid ${BLUE_PALETTE[200]}`,
+            border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1.5 }}>
@@ -339,12 +348,12 @@ function Profile() {
                 width: 34,
                 height: 34,
                 borderRadius: '6px',
-                bgcolor: BLUE_PALETTE[50],
-                color: BLUE_PALETTE[600],
+                bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50],
+                color: isDark ? BLUE_PALETTE[200] : BLUE_PALETTE[600],
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: `1px solid ${BLUE_PALETTE[200]}`,
+                border: `1px solid ${isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200]}`,
               }}
             >
               <LockResetRounded fontSize="small" />
@@ -352,17 +361,22 @@ function Profile() {
             <Box>
               <Typography
                 variant="subtitle1"
-                sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+                sx={{ fontWeight: 700, color: 'text.primary' }}
               >
                 Update Password
               </Typography>
-              <Typography variant="caption" sx={{ color: BLUE_PALETTE[700] }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 Keep your account secure with a strong password
               </Typography>
             </Box>
           </Box>
 
-          <Divider sx={{ mb: 2.5, borderColor: BLUE_PALETTE[100] }} />
+          <Divider
+            sx={{
+              mb: 2.5,
+              borderColor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[100],
+            }}
+          />
 
           <Box
             component="form"

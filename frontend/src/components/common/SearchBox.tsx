@@ -1,4 +1,5 @@
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import { useTheme } from '@mui/material';
 import InputAdornment from '@mui/material/InputAdornment';
 import TextField from '@mui/material/TextField';
 import { ChangeEvent } from 'react';
@@ -17,6 +18,9 @@ const SearchBox = ({
   placeholder = 'Search...',
   fullWidth = false,
 }: SearchBoxProps) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   return (
     <TextField
       size="small"
@@ -26,16 +30,16 @@ const SearchBox = ({
       fullWidth={fullWidth}
       sx={{
         '& .MuiOutlinedInput-root': {
-          borderRadius: 2,
-          bgcolor: '#ffffff',
+          borderRadius: '6px',
+          bgcolor: isDark ? BLUE_PALETTE[950] : '#ffffff',
           '& fieldset': {
-            borderColor: BLUE_PALETTE[200],
+            borderColor: isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200],
           },
           '&:hover fieldset': {
-            borderColor: BLUE_PALETTE[500],
+            borderColor: isDark ? BLUE_PALETTE[400] : BLUE_PALETTE[500],
           },
           '&.Mui-focused fieldset': {
-            borderColor: BLUE_PALETTE[500],
+            borderColor: BLUE_PALETTE[400],
           },
         },
       }}
@@ -43,7 +47,9 @@ const SearchBox = ({
         input: {
           startAdornment: (
             <InputAdornment position="start">
-              <SearchRoundedIcon sx={{ color: BLUE_PALETTE[600] }} />
+              <SearchRoundedIcon
+                sx={{ color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[600] }}
+              />
             </InputAdornment>
           ),
         },

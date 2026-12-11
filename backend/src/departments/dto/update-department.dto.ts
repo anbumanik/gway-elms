@@ -1,5 +1,5 @@
 import { IsIn, IsOptional, IsString } from 'class-validator';
-import type { ActiveStatus } from '../schemas/department.schema';
+import type { ActiveStatus } from '../../common/interfaces/domain.types';
 
 export class UpdateDepartmentDto {
   @IsOptional()

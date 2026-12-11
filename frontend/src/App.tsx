@@ -1,12 +1,23 @@
-import { Box, Typography } from '@mui/material';
+import {
+  Box,
+  CssBaseline,
+  GlobalStyles,
+  ThemeProvider,
+  Typography,
+} from '@mui/material';
 import lottie from 'lottie-web';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import loaderAnimation from './assets/loader.json';
 import Toast from './components/common/Toast';
+import { useThemeMode } from './context/themeMode';
 import AppRoutes from './routes/AppRoutes';
-import { BLUE_PALETTE } from './theme';
+import { BLUE_PALETTE, createAppTheme } from './theme';
 
 function App() {
+  const { mode } = useThemeMode();
+  const isDark = mode === 'dark';
+  const theme = useMemo(() => createAppTheme(mode), [mode]);
+
   const [bootLoading, setBootLoading] = useState(true);
   const lottieContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -35,7 +46,23 @@ function App() {
   }, [bootLoading]);
 
   return (
-    <>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <GlobalStyles
+        styles={{
+          '*': {
+            boxSizing: 'border-box',
+          },
+          body: {
+            margin: 0,
+            fontFamily: "'Plus Jakarta Sans', 'Segoe UI', sans-serif",
+            backgroundColor: isDark ? BLUE_PALETTE[950] : BLUE_PALETTE[50],
+            color: isDark ? '#F0F6FF' : BLUE_PALETTE[900],
+            WebkitFontSmoothing: 'antialiased',
+            transition: 'background-color 0.25s ease, color 0.25s ease',
+          },
+        }}
+      />
       {bootLoading && (
         <Box
           role="status"
@@ -47,7 +74,9 @@ function App() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            bgcolor: 'rgba(229, 240, 255, 0.92)',
+            bgcolor: isDark
+              ? 'rgba(0, 14, 36, 0.92)'
+              : 'rgba(229, 240, 255, 0.92)',
             backdropFilter: 'blur(6px)',
           }}
         >
@@ -56,9 +85,9 @@ function App() {
               px: 5,
               py: 4,
               borderRadius: '12px',
-              bgcolor: '#ffffff',
-              border: `1.5px solid ${BLUE_PALETTE[200]}`,
-              boxShadow: '0 20px 45px rgba(0, 20, 51, 0.18)',
+              bgcolor: isDark ? BLUE_PALETTE[900] : '#ffffff',
+              border: `1.5px solid ${isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200]}`,
+              boxShadow: '0 20px 45px rgba(0, 20, 51, 0.28)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -77,7 +106,10 @@ function App() {
             />
             <Typography
               variant="body2"
-              sx={{ fontWeight: 700, color: BLUE_PALETTE[900] }}
+              sx={{
+                fontWeight: 700,
+                color: isDark ? BLUE_PALETTE[50] : BLUE_PALETTE[900],
+              }}
             >
               Loading ELMS Workspace...
             </Typography>
@@ -86,7 +118,7 @@ function App() {
       )}
       <AppRoutes />
       <Toast />
-    </>
+    </ThemeProvider>
   );
 }
 

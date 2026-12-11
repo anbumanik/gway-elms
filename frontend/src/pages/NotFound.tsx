@@ -3,7 +3,7 @@ import {
   ErrorOutlineRounded,
   HomeRounded,
 } from '@mui/icons-material';
-import { Box, Card, CardContent, Typography } from '@mui/material';
+import { Box, Card, CardContent, Typography, useTheme } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
 import Button from '../components/common/Button';
@@ -11,6 +11,8 @@ import { BLUE_PALETTE } from '../theme';
 
 function NotFound() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
 
   return (
     <Box
@@ -19,7 +21,7 @@ function NotFound() {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        bgcolor: BLUE_PALETTE[50],
+        bgcolor: 'background.default',
         p: 2,
       }}
     >
@@ -28,7 +30,7 @@ function NotFound() {
           width: '100%',
           maxWidth: 420,
           borderRadius: 3,
-          border: `1px solid ${BLUE_PALETTE[200]}`,
+          border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
           textAlign: 'center',
         }}
       >
@@ -38,7 +40,7 @@ function NotFound() {
               width: 58,
               height: 58,
               borderRadius: '50%',
-              bgcolor: '#FEF2F2',
+              bgcolor: isDark ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2',
               color: '#DC2626',
               border: '1px solid #FECACA',
               display: 'flex',
@@ -55,7 +57,7 @@ function NotFound() {
             variant="h4"
             sx={{
               fontWeight: 800,
-              color: BLUE_PALETTE[950],
+              color: 'text.primary',
               fontSize: '2rem',
               mb: 0.5,
             }}
@@ -65,15 +67,12 @@ function NotFound() {
 
           <Typography
             variant="h6"
-            sx={{ fontWeight: 700, color: BLUE_PALETTE[900], mb: 1 }}
+            sx={{ fontWeight: 700, color: 'text.primary', mb: 1 }}
           >
             Page Not Found
           </Typography>
 
-          <Typography
-            variant="body2"
-            sx={{ color: BLUE_PALETTE[800], mb: 3 }}
-          >
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
             The page you are looking for does not exist or has been moved.
           </Typography>
 

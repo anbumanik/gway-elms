@@ -4,122 +4,145 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import type { LeaveType } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateLeaveTypeDto } from './dto/create-leave-type.dto';
 import { UpdateLeaveTypeDto } from './dto/update-leave-type.dto';
-import { LeaveTypeDocument } from './schemas/leave-type.schema';
 
 @Injectable()
 export class LeaveTypesService implements OnModuleInit {
-  constructor(
-    @InjectModel('LeaveType')
-    private readonly leaveTypeModel: Model<LeaveTypeDocument>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit(): Promise<void> {
-    const count = await this.leaveTypeModel.countDocuments();
+    const count = await this.prisma.leaveType.count();
 
     if (count === 0) {
-      await this.leaveTypeModel.insertMany([
-        {
-          name: 'Casual',
-          maxDays: 12,
-          description: 'Leave for personal work or urgent matters',
-          status: 'Active',
-        },
-        {
-          name: 'Sick',
-          maxDays: 10,
-          description: 'Medical leave for illness or health recovery',
-          status: 'Active',
-        },
-        {
-          name: 'Earned',
-          maxDays: 15,
-          description: 'Paid vacation leave earned by service duration',
-          status: 'Active',
-        },
-        {
-          name: 'Maternity',
-          maxDays: 90,
-          description: 'Maternity leave for expecting mothers',
-          status: 'Active',
-        },
-      ]);
+      await this.prisma.leaveType.createMany({
+        data: [
+          {
+            name: 'Casual',
+            maxDays: 12,
+            description: 'Leave for personal work or urgent matters',
+            status: 'Active',
+          },
+          {
+            name: 'Sick',
+            maxDays: 10,
+            description: 'Medical leave for illness or health recovery',
+            status: 'Active',
+          },
+          {
+            name: 'Earned',
+            maxDays: 15,
+            description: 'Paid vacation leave earned by service duration',
+            status: 'Active',
+          },
+          {
+            name: 'Maternity',
+            maxDays: 90,
+            description: 'Maternity leave for expecting mothers',
+            status: 'Active',
+          },
+        ],
+      });
     }
   }
 
-  async findAll(): Promise<LeaveTypeDocument[]> {
-    return this.leaveTypeModel.find().sort({ createdAt: -1 });
+  async findAll(): Promise<LeaveType[]> {
+    return this.prisma.leaveType.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
-  async findOne(id: string): Promise<LeaveTypeDocument> {
-    const leaveType = await this.leaveTypeModel.findById(id);
+  async findOne(id: string): Promise<LeaveType> {
+    const leaveType = await this.prisma.leaveType.findUnique({
+      where: { id },
+    });
     if (!leaveType) {
       throw new NotFoundException('Leave type not found');
     }
     return leaveType;
   }
 
-  async create(createData: CreateLeaveTypeDto): Promise<LeaveTypeDocument> {
-    const existing = await this.leaveTypeModel.findOne({
-      name: { $regex: `^${createData.name.trim()}$`, $options: 'i' },
+  async create(createData: CreateLeaveTypeDto): Promise<LeaveType> {
+    const trimmedName = createData.name.trim();
+    const existing = await this.prisma.leaveType.findFirst({
+      where: {
+        name: { equals: trimmedName, mode: 'insensitive' },
+      },
     });
 
     if (existing) {
       throw new ConflictException('Leave type already exists');
     }
 
-    return this.leaveTypeModel.create({
-      name: createData.name.trim(),
-      maxDays: Number(createData.maxDays),
-      description: createData.description.trim(),
-      status: createData.status || 'Active',
+    return this.prisma.leaveType.create({
+      data: {
+        name: trimmedName,
+        maxDays: Number(createData.maxDays),
+        description: createData.description.trim(),
+        status: createData.status || 'Active',
+      },
     });
   }
 
   async update(
     id: string,
     updateData: UpdateLeaveTypeDto,
-  ): Promise<LeaveTypeDocument> {
-    const leaveType = await this.leaveTypeModel.findById(id);
+  ): Promise<LeaveType> {
+    const leaveType = await this.prisma.leaveType.findUnique({
+      where: { id },
+    });
     if (!leaveType) {
       throw new NotFoundException('Leave type not found');
     }
 
+    let nextName = leaveType.name;
     if (updateData.name !== undefined) {
       const trimmedName = updateData.name.trim();
-      const duplicate = await this.leaveTypeModel.findOne({
-        _id: { $ne: id },
-        name: { $regex: `^${trimmedName}$`, $options: 'i' },
+      const duplicate = await this.prisma.leaveType.findFirst({
+        where: {
+          id: { not: id },
+          name: { equals: trimmedName, mode: 'insensitive' },
+        },
       });
       if (duplicate) {
         throw new ConflictException('Leave type already exists');
       }
-      leaveType.name = trimmedName;
+      nextName = trimmedName;
     }
 
-    if (updateData.maxDays !== undefined) {
-      leaveType.maxDays = Number(updateData.maxDays);
-    }
-
-    if (updateData.description !== undefined) {
-      leaveType.description = updateData.description.trim();
-    }
-
-    if (updateData.status !== undefined) {
-      leaveType.status = updateData.status;
-    }
-
-    return leaveType.save();
+    return this.prisma.leaveType.update({
+      where: { id },
+      data: {
+        name: nextName,
+        maxDays:
+          updateData.maxDays !== undefined
+            ? Number(updateData.maxDays)
+            : leaveType.maxDays,
+        description:
+          updateData.description !== undefined
+            ? updateData.description.trim()
+            : leaveType.description,
+        status:
+          updateData.status !== undefined
+            ? updateData.status
+            : leaveType.status,
+      },
+    });
   }
 
   async remove(id: string): Promise<{ message: string }> {
-    const deleted = await this.leaveTypeModel.findByIdAndDelete(id);
-    if (!deleted) {
+    const existing = await this.prisma.leaveType.findUnique({
+      where: { id },
+    });
+    if (!existing) {
       throw new NotFoundException('Leave type not found');
     }
+
+    await this.prisma.leaveType.delete({
+      where: { id },
+    });
     return { message: 'Leave type deleted successfully' };
   }
 }

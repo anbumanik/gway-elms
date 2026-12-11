@@ -4,13 +4,12 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import type { Employee, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import { Model, QueryFilter } from 'mongoose';
-import { UserDocument } from '../auth/schemas/user.schema';
+import type { EmployeeRole } from '../common/interfaces/domain.types';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
-import { Employee, EmployeeDocument, EmployeeRole } from './schemas/employee.schema';
 
 export interface EmployeeQuery {
   search?: string;
@@ -22,7 +21,7 @@ export interface EmployeeQuery {
 }
 
 export interface PaginatedEmployeesResult {
-  data: EmployeeDocument[];
+  data: Employee[];
   total: number;
   page: number;
   limit: number;
@@ -31,52 +30,49 @@ export interface PaginatedEmployeesResult {
 
 @Injectable()
 export class EmployeesService implements OnModuleInit {
-  constructor(
-    @InjectModel('Employee')
-    private readonly employeeModel: Model<EmployeeDocument>,
-    @InjectModel('User')
-    private readonly userModel: Model<UserDocument>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit(): Promise<void> {
-    const count = await this.employeeModel.countDocuments();
+    const count = await this.prisma.employee.count();
 
     if (count === 0) {
-      await this.employeeModel.insertMany([
-        {
-          employeeId: 'EMP-001',
-          name: 'Karthik Rajan',
-          email: 'karthik@elms.com',
-          phone: '9876543211',
-          department: 'Development',
-          designation: 'Software Engineer',
-          doj: '2024-03-15',
-          leaveBalance: 20,
-          status: 'Active',
-        },
-        {
-          employeeId: 'EMP-002',
-          name: 'Priya Sharma',
-          email: 'priya@elms.com',
-          phone: '9876543212',
-          department: 'HR',
-          designation: 'HR Executive',
-          doj: '2023-11-01',
-          leaveBalance: 18,
-          status: 'Active',
-        },
-        {
-          employeeId: 'EMP-003',
-          name: 'Arun Kumar',
-          email: 'arun@elms.com',
-          phone: '9876543213',
-          department: 'Finance',
-          designation: 'Accountant',
-          doj: '2025-01-10',
-          leaveBalance: 22,
-          status: 'Active',
-        },
-      ]);
+      await this.prisma.employee.createMany({
+        data: [
+          {
+            employeeId: 'EMP-001',
+            name: 'Karthik Rajan',
+            email: 'karthik@elms.com',
+            phone: '9876543211',
+            department: 'Development',
+            designation: 'Software Engineer',
+            doj: '2024-03-15',
+            leaveBalance: 20,
+            status: 'Active',
+          },
+          {
+            employeeId: 'EMP-002',
+            name: 'Priya Sharma',
+            email: 'priya@elms.com',
+            phone: '9876543212',
+            department: 'HR',
+            designation: 'HR Executive',
+            doj: '2023-11-01',
+            leaveBalance: 18,
+            status: 'Active',
+          },
+          {
+            employeeId: 'EMP-003',
+            name: 'Arun Kumar',
+            email: 'arun@elms.com',
+            phone: '9876543213',
+            department: 'Finance',
+            designation: 'Accountant',
+            doj: '2025-01-10',
+            leaveBalance: 22,
+            status: 'Active',
+          },
+        ],
+      });
     }
   }
 
@@ -90,18 +86,18 @@ export class EmployeesService implements OnModuleInit {
       all = 'false',
     } = query;
 
-    const filter: QueryFilter<Employee> = {};
+    const where: Prisma.EmployeeWhereInput = {};
 
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
-      filter.$or = [
-        { employeeId: searchRegex },
-        { name: searchRegex },
-        { email: searchRegex },
-        { role: searchRegex },
-        { department: searchRegex },
-        { designation: searchRegex },
-        { status: searchRegex },
+      const term = search.trim();
+      where.OR = [
+        { employeeId: { contains: term, mode: 'insensitive' } },
+        { name: { contains: term, mode: 'insensitive' } },
+        { email: { contains: term, mode: 'insensitive' } },
+        { role: { contains: term, mode: 'insensitive' } },
+        { department: { contains: term, mode: 'insensitive' } },
+        { designation: { contains: term, mode: 'insensitive' } },
+        { status: { contains: term, mode: 'insensitive' } },
       ];
     }
 
@@ -116,15 +112,21 @@ export class EmployeesService implements OnModuleInit {
       'leaveBalance',
       'status',
       'createdAt',
-    ];
+    ] as const;
 
-    const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    const sortDirection: 1 | -1 = sortOrder === 'asc' ? 1 : -1;
+    const sortField = (allowedSortFields as readonly string[]).includes(sortBy)
+      ? sortBy
+      : 'createdAt';
+    const sortDirection: Prisma.SortOrder = sortOrder === 'asc' ? 'asc' : 'desc';
+    const orderBy: Prisma.EmployeeOrderByWithRelationInput = {
+      [sortField]: sortDirection,
+    };
 
     if (all === 'true') {
-      const data = await this.employeeModel
-        .find(filter)
-        .sort({ [sortField]: sortDirection });
+      const data = await this.prisma.employee.findMany({
+        where,
+        orderBy,
+      });
       return {
         data,
         total: data.length,
@@ -139,12 +141,13 @@ export class EmployeesService implements OnModuleInit {
     const skip = (pageNumber - 1) * pageSize;
 
     const [data, total] = await Promise.all([
-      this.employeeModel
-        .find(filter)
-        .sort({ [sortField]: sortDirection })
-        .skip(skip)
-        .limit(pageSize),
-      this.employeeModel.countDocuments(filter),
+      this.prisma.employee.findMany({
+        where,
+        orderBy,
+        skip,
+        take: pageSize,
+      }),
+      this.prisma.employee.count({ where }),
     ]);
 
     return {
@@ -156,19 +159,21 @@ export class EmployeesService implements OnModuleInit {
     };
   }
 
-  async findOne(id: string): Promise<EmployeeDocument> {
-    const employee = await this.employeeModel.findById(id);
+  async findOne(id: string): Promise<Employee> {
+    const employee = await this.prisma.employee.findUnique({
+      where: { id },
+    });
     if (!employee) {
       throw new NotFoundException('Employee not found');
     }
     return employee;
   }
 
-  async create(createData: CreateEmployeeDto): Promise<EmployeeDocument> {
+  async create(createData: CreateEmployeeDto): Promise<Employee> {
     const normalizedEmail = createData.email.trim().toLowerCase();
 
-    const existingEmail = await this.employeeModel.findOne({
-      email: normalizedEmail,
+    const existingEmail = await this.prisma.employee.findUnique({
+      where: { email: normalizedEmail },
     });
     if (existingEmail) {
       throw new ConflictException('Employee email already exists');
@@ -176,11 +181,13 @@ export class EmployeesService implements OnModuleInit {
 
     let employeeId = createData.employeeId?.trim();
     if (!employeeId) {
-      const count = await this.employeeModel.countDocuments();
+      const count = await this.prisma.employee.count();
       employeeId = `EMP-${String(count + 1).padStart(3, '0')}`;
     }
 
-    const existingEmployeeId = await this.employeeModel.findOne({ employeeId });
+    const existingEmployeeId = await this.prisma.employee.findUnique({
+      where: { employeeId },
+    });
     if (existingEmployeeId) {
       throw new ConflictException('Employee ID already exists');
     }
@@ -188,34 +195,36 @@ export class EmployeesService implements OnModuleInit {
     const role: EmployeeRole =
       createData.role === 'MANAGER' ? 'MANAGER' : 'EMPLOYEE';
 
-    const newEmployee = await this.employeeModel.create({
-      employeeId,
-      name: createData.name.trim(),
-      email: normalizedEmail,
-      phone: createData.phone.trim(),
-      role,
-      department: createData.department.trim(),
-      designation: createData.designation.trim(),
-      doj: createData.doj,
-      leaveBalance:
-        createData.leaveBalance !== undefined
-          ? Number(createData.leaveBalance)
-          : 20,
-      status: createData.status || 'Active',
+    const newEmployee = await this.prisma.employee.create({
+      data: {
+        employeeId,
+        name: createData.name.trim(),
+        email: normalizedEmail,
+        phone: createData.phone.trim(),
+        role,
+        department: createData.department.trim(),
+        designation: createData.designation.trim(),
+        doj: createData.doj,
+        leaveBalance:
+          createData.leaveBalance !== undefined
+            ? Number(createData.leaveBalance)
+            : 20,
+        status: createData.status || 'Active',
+      },
     });
 
-    if (this.userModel) {
-      try {
-        const existingUser = await this.userModel.findOne({
-          email: normalizedEmail,
-        });
+    try {
+      const existingUser = await this.prisma.user.findUnique({
+        where: { email: normalizedEmail },
+      });
 
-        if (!existingUser) {
-          const phoneAsPassword = createData.phone.trim();
-          const hashedPassword = await bcrypt.hash(phoneAsPassword, 10);
-          const expiresIn24Hours = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      if (!existingUser) {
+        const phoneAsPassword = createData.phone.trim();
+        const hashedPassword = await bcrypt.hash(phoneAsPassword, 10);
+        const expiresIn24Hours = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-          await this.userModel.create({
+        await this.prisma.user.create({
+          data: {
             name: createData.name.trim(),
             email: normalizedEmail,
             password: hashedPassword,
@@ -226,101 +235,131 @@ export class EmployeesService implements OnModuleInit {
             isActive: true,
             isTemporaryPassword: true,
             tempPasswordExpires: expiresIn24Hours,
-          });
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        console.error('Failed to create user account for employee:', message);
+          },
+        });
       }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error('Failed to create user account for employee:', message);
     }
 
     return newEmployee;
   }
 
-  async update(
-    id: string,
-    updateData: UpdateEmployeeDto,
-  ): Promise<EmployeeDocument> {
-    const employee = await this.employeeModel.findById(id);
+  async update(id: string, updateData: UpdateEmployeeDto): Promise<Employee> {
+    const employee = await this.prisma.employee.findUnique({
+      where: { id },
+    });
     if (!employee) {
       throw new NotFoundException('Employee not found');
     }
 
     const previousEmail = employee.email;
+    let nextEmail = employee.email;
+    let nextEmployeeId = employee.employeeId;
 
     if (updateData.email !== undefined) {
       const normalizedEmail = updateData.email.trim().toLowerCase();
-      const duplicateEmail = await this.employeeModel.findOne({
-        _id: { $ne: id },
-        email: normalizedEmail,
+      const duplicateEmail = await this.prisma.employee.findFirst({
+        where: {
+          id: { not: id },
+          email: normalizedEmail,
+        },
       });
       if (duplicateEmail) {
         throw new ConflictException('Employee email already exists');
       }
-      employee.email = normalizedEmail;
+      nextEmail = normalizedEmail;
     }
 
     if (updateData.employeeId !== undefined) {
       const trimmedId = updateData.employeeId.trim();
-      const duplicateId = await this.employeeModel.findOne({
-        _id: { $ne: id },
-        employeeId: trimmedId,
+      const duplicateId = await this.prisma.employee.findFirst({
+        where: {
+          id: { not: id },
+          employeeId: trimmedId,
+        },
       });
       if (duplicateId) {
         throw new ConflictException('Employee ID already exists');
       }
-      employee.employeeId = trimmedId;
+      nextEmployeeId = trimmedId;
     }
 
-    if (updateData.name !== undefined) employee.name = updateData.name.trim();
-    if (updateData.phone !== undefined) employee.phone = updateData.phone.trim();
-    if (updateData.role !== undefined) {
-      employee.role = updateData.role === 'MANAGER' ? 'MANAGER' : 'EMPLOYEE';
+    const nextRole: EmployeeRole =
+      updateData.role !== undefined
+        ? updateData.role === 'MANAGER'
+          ? 'MANAGER'
+          : 'EMPLOYEE'
+        : (employee.role as EmployeeRole);
+
+    const updatedEmployee = await this.prisma.employee.update({
+      where: { id },
+      data: {
+        employeeId: nextEmployeeId,
+        email: nextEmail,
+        name:
+          updateData.name !== undefined ? updateData.name.trim() : employee.name,
+        phone:
+          updateData.phone !== undefined
+            ? updateData.phone.trim()
+            : employee.phone,
+        role: nextRole,
+        department:
+          updateData.department !== undefined
+            ? updateData.department.trim()
+            : employee.department,
+        designation:
+          updateData.designation !== undefined
+            ? updateData.designation.trim()
+            : employee.designation,
+        doj: updateData.doj !== undefined ? updateData.doj : employee.doj,
+        leaveBalance:
+          updateData.leaveBalance !== undefined
+            ? Number(updateData.leaveBalance)
+            : employee.leaveBalance,
+        status:
+          updateData.status !== undefined ? updateData.status : employee.status,
+      },
+    });
+
+    try {
+      await this.prisma.user.updateMany({
+        where: { email: previousEmail },
+        data: {
+          name: updatedEmployee.name,
+          phone: updatedEmployee.phone,
+          role: updatedEmployee.role,
+          department: updatedEmployee.department,
+          designation: updatedEmployee.designation,
+          email: updatedEmployee.email,
+        },
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error('Failed to sync employee update to user:', message);
     }
-    if (updateData.department !== undefined)
-      employee.department = updateData.department.trim();
-    if (updateData.designation !== undefined)
-      employee.designation = updateData.designation.trim();
-    if (updateData.doj !== undefined) employee.doj = updateData.doj;
-    if (updateData.leaveBalance !== undefined) {
-      employee.leaveBalance = Number(updateData.leaveBalance);
-    }
-    if (updateData.status !== undefined) employee.status = updateData.status;
 
-    await employee.save();
-
-    if (this.userModel) {
-      try {
-        const fieldsToSync: Partial<Employee> = {};
-        if (employee.name) fieldsToSync.name = employee.name;
-        if (employee.phone) fieldsToSync.phone = employee.phone;
-        if (employee.role) fieldsToSync.role = employee.role;
-        if (employee.department) fieldsToSync.department = employee.department;
-        if (employee.designation) fieldsToSync.designation = employee.designation;
-        if (employee.email) fieldsToSync.email = employee.email;
-
-        await this.userModel.updateOne(
-          { email: previousEmail },
-          { $set: fieldsToSync },
-        );
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        console.error('Failed to sync employee update to user:', message);
-      }
-    }
-
-    return employee;
+    return updatedEmployee;
   }
 
   async remove(id: string): Promise<{ message: string }> {
-    const deleted = await this.employeeModel.findByIdAndDelete(id);
-    if (!deleted) {
+    const existing = await this.prisma.employee.findUnique({
+      where: { id },
+    });
+    if (!existing) {
       throw new NotFoundException('Employee not found');
     }
 
-    if (this.userModel && deleted.email) {
+    await this.prisma.employee.delete({
+      where: { id },
+    });
+
+    if (existing.email) {
       try {
-        await this.userModel.deleteOne({ email: deleted.email });
+        await this.prisma.user.deleteMany({
+          where: { email: existing.email },
+        });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         console.error(

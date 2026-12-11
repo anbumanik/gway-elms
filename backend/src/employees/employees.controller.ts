@@ -9,11 +9,12 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import type { Employee } from '@prisma/client';
 
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
 import {
@@ -21,7 +22,6 @@ import {
   EmployeesService,
   PaginatedEmployeesResult,
 } from './employees.service';
-import { EmployeeDocument } from './schemas/employee.schema';
 
 @Controller('employees')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -36,33 +36,29 @@ export class EmployeesController {
   }
 
   @Get(':id')
-  async findOne(
-    @Param('id', ParseObjectIdPipe) id: string,
-  ): Promise<EmployeeDocument> {
+  async findOne(@Param('id', ParseIdPipe) id: string): Promise<Employee> {
     return this.employeesService.findOne(id);
   }
 
   @Post()
   @Roles('ADMIN')
-  async create(
-    @Body() createData: CreateEmployeeDto,
-  ): Promise<EmployeeDocument> {
+  async create(@Body() createData: CreateEmployeeDto): Promise<Employee> {
     return this.employeesService.create(createData);
   }
 
   @Patch(':id')
   @Roles('ADMIN')
   async update(
-    @Param('id', ParseObjectIdPipe) id: string,
+    @Param('id', ParseIdPipe) id: string,
     @Body() updateData: UpdateEmployeeDto,
-  ): Promise<EmployeeDocument> {
+  ): Promise<Employee> {
     return this.employeesService.update(id, updateData);
   }
 
   @Delete(':id')
   @Roles('ADMIN')
   async remove(
-    @Param('id', ParseObjectIdPipe) id: string,
+    @Param('id', ParseIdPipe) id: string,
   ): Promise<{ message: string }> {
     return this.employeesService.remove(id);
   }

@@ -9,7 +9,10 @@ import {
   Matches,
   Min,
 } from 'class-validator';
-import type { EmployeeRole, EmployeeStatus } from '../schemas/employee.schema';
+import type {
+  EmployeeRole,
+  EmployeeStatus,
+} from '../../common/interfaces/domain.types';
 
 export class CreateEmployeeDto {
   @IsOptional()

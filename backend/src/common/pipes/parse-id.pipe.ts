@@ -1,10 +1,12 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
-import mongoose from 'mongoose';
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Injectable()
-export class ParseObjectIdPipe implements PipeTransform<string, string> {
+export class ParseIdPipe implements PipeTransform<string, string> {
   transform(value: string): string {
-    if (!mongoose.Types.ObjectId.isValid(value)) {
+    if (!value || !UUID_REGEX.test(value)) {
       throw new BadRequestException('Invalid ID format');
     }
 

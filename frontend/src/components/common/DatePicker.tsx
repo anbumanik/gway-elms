@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import TextField, { TextFieldProps } from '@mui/material/TextField';
 import { BLUE_PALETTE } from '../../theme';
 
@@ -31,6 +31,9 @@ const DatePicker = ({
   maxDate,
   ...restProps
 }: DatePickerProps) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   return (
     <Box sx={{ width: fullWidth ? '100%' : 'auto' }}>
       {label && (
@@ -41,7 +44,7 @@ const DatePicker = ({
             display: 'block',
             fontSize: '0.8125rem',
             fontWeight: 600,
-            color: BLUE_PALETTE[900],
+            color: 'text.primary',
             mb: 0.6,
           }}
         >
@@ -74,17 +77,18 @@ const DatePicker = ({
         }}
         sx={{
           '& .MuiOutlinedInput-root': {
-            borderRadius: 2,
-            bgcolor: '#ffffff',
+            borderRadius: '6px',
+            bgcolor: isDark ? BLUE_PALETTE[950] : '#ffffff',
             fontSize: '0.875rem',
+            colorScheme: isDark ? 'dark' : 'light',
             '& fieldset': {
-              borderColor: BLUE_PALETTE[200],
+              borderColor: isDark ? BLUE_PALETTE[700] : BLUE_PALETTE[200],
             },
             '&:hover fieldset': {
-              borderColor: BLUE_PALETTE[500],
+              borderColor: isDark ? BLUE_PALETTE[400] : BLUE_PALETTE[500],
             },
             '&.Mui-focused fieldset': {
-              borderColor: BLUE_PALETTE[500],
+              borderColor: BLUE_PALETTE[400],
             },
           },
         }}

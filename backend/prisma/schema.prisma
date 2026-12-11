@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String         @id @default(uuid())
+  name                String
+  email               String         @unique
+  password            String
+  phone               String         @default("")
+  department          String         @default("Administration")
+  designation         String         @default("Employee")
+  role                String         @default("EMPLOYEE")
+  isActive            Boolean        @default(true)
+  isTemporaryPassword Boolean        @default(false)
+  tempPasswordExpires DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  leaveRequests       LeaveRequest[]
+
+  @@map("users")
+}
+
+model Employee {
+  id            String         @id @default(uuid())
+  employeeId    String         @unique
+  name          String
+  email         String         @unique
+  phone         String
+  role          String         @default("EMPLOYEE")
+  department    String
+  designation   String
+  doj           String
+  leaveBalance  Int            @default(20)
+  status        String         @default("Active")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  leaveRequests LeaveRequest[]
+
+  @@map("employees")
+}
+
+model Department {
+  id             String   @id @default(uuid())
+  departmentCode String   @unique
+  name           String   @unique
+  description    String
+  status         String   @default("Active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("departments")
+}
+
+model LeaveType {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  maxDays     Int
+  description String
+  status      String   @default("Active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("leave_types")
+}
+
+model LeaveRequest {
+  id           String    @id @default(uuid())
+  userId       String?
+  employeeRef  String?
+  employeeId   String    @default("")
+  employeeName String
+  leaveType    String
+  fromDate     String
+  toDate       String
+  days         Int
+  reason       String
+  status       String    @default("Pending")
+  comments     String    @default("")
+  reviewedBy   String    @default("")
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  employee Employee? @relation(fields: [employeeRef], references: [id], onDelete: SetNull)
+
+  @@map("leave_requests")
+}

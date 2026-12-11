@@ -9,6 +9,7 @@ import {
   Paper,
   Stack,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { useFormik } from 'formik';
 import { ChangeEvent, useEffect, useState } from 'react';
@@ -72,6 +73,9 @@ const VALIDATION_SCHEMA = Yup.object({
 });
 
 function LeaveTypes() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const dispatch = useAppDispatch();
   const { items: leaveTypes, loading, submitting, error } = useAppSelector(
     (state) => state.leaveTypes,
@@ -195,8 +199,8 @@ function LeaveTypes() {
               onClick={() => openModal(row)}
               aria-label="Edit leave type"
               sx={{
-                color: BLUE_PALETTE[600],
-                '&:hover': { bgcolor: BLUE_PALETTE[50] },
+                color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[600],
+                '&:hover': { bgcolor: isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[50] },
               }}
             >
               <EditOutlined />
@@ -209,8 +213,10 @@ function LeaveTypes() {
               }}
               aria-label="Delete leave type"
               sx={{
-                color: '#DC2626',
-                '&:hover': { bgcolor: '#FEF2F2' },
+                color: isDark ? '#F87171' : '#DC2626',
+                '&:hover': {
+                  bgcolor: isDark ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2',
+                },
               }}
             >
               <DeleteOutlineRounded />
@@ -240,7 +246,7 @@ function LeaveTypes() {
         <Box>
           <Typography
             variant="h5"
-            sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+            sx={{ fontWeight: 700, color: 'text.primary' }}
           >
             Leave Types Management
           </Typography>
@@ -258,7 +264,11 @@ function LeaveTypes() {
       )}
 
       <Paper
-        sx={{ p: 2, borderRadius: 3, border: `1px solid ${BLUE_PALETTE[200]}` }}
+        sx={{
+          p: 2,
+          borderRadius: 3,
+          border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
+        }}
       >
         <Box sx={{ mb: 2, maxWidth: 350 }}>
           <SearchBox

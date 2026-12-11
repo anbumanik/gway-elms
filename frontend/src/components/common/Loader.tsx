@@ -28,7 +28,7 @@ const Loader = ({
         size={size}
         thickness={4}
         sx={{
-          color: BLUE_PALETTE[500],
+          color: BLUE_PALETTE[400],
           animationDuration: '750ms',
         }}
       />
@@ -37,7 +37,7 @@ const Loader = ({
           variant="body2"
           sx={{
             fontWeight: 600,
-            color: BLUE_PALETTE[800],
+            color: 'text.secondary',
           }}
         >
           {message}

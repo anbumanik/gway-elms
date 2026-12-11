@@ -9,6 +9,7 @@ import {
   SelectChangeEvent,
   Stack,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { ChangeEvent, useEffect, useState } from 'react';
 
@@ -78,6 +79,9 @@ const TABLE_COLUMNS: Column<LeaveRequest>[] = [
 ];
 
 function LeaveHistory() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const dispatch = useAppDispatch();
   const { history, loading, error } = useAppSelector(
     (state) => state.leaveRequests,
@@ -129,7 +133,7 @@ function LeaveHistory() {
       <Box sx={{ mb: 3, margin: 2 }}>
         <Typography
           variant="h5"
-          sx={{ fontWeight: 700, color: BLUE_PALETTE[950] }}
+          sx={{ fontWeight: 700, color: 'text.primary' }}
         >
           Leave History
         </Typography>
@@ -142,7 +146,11 @@ function LeaveHistory() {
       )}
 
       <Paper
-        sx={{ p: 2, borderRadius: 3, border: `1px solid ${BLUE_PALETTE[200]}` }}
+        sx={{
+          p: 2,
+          borderRadius: 3,
+          border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
+        }}
       >
         <Stack
           direction={{ xs: 'column', sm: 'row' }}

@@ -14,6 +14,7 @@ import {
   InputAdornment,
   Stack,
   Typography,
+  useTheme,
 } from '@mui/material';
 import { useFormik } from 'formik';
 import { useState } from 'react';
@@ -39,6 +40,9 @@ const validationSchema = Yup.object({
 });
 
 function Login() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   const [showPassword, setShowPassword] = useState(false);
 
   const dispatch = useAppDispatch();
@@ -74,7 +78,9 @@ function Login() {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        background: `linear-gradient(135deg, ${BLUE_PALETTE[50]} 0%, ${BLUE_PALETTE[100]} 50%, ${BLUE_PALETTE[200]} 100%)`,
+        background: isDark
+          ? `linear-gradient(135deg, ${BLUE_PALETTE[950]} 0%, ${BLUE_PALETTE[900]} 55%, ${BLUE_PALETTE[800]} 100%)`
+          : `linear-gradient(135deg, ${BLUE_PALETTE[50]} 0%, ${BLUE_PALETTE[100]} 50%, ${BLUE_PALETTE[200]} 100%)`,
         p: 2,
       }}
     >
@@ -83,8 +89,8 @@ function Login() {
           width: '100%',
           maxWidth: 400,
           borderRadius: 3,
-          border: `1px solid ${BLUE_PALETTE[200]}`,
-          boxShadow: '0 14px 34px rgba(0, 20, 51, 0.12)',
+          border: `1px solid ${isDark ? BLUE_PALETTE[800] : BLUE_PALETTE[200]}`,
+          boxShadow: '0 14px 34px rgba(0, 20, 51, 0.2)',
         }}
       >
         <CardContent sx={{ p: 3.5 }}>
@@ -117,7 +123,7 @@ function Login() {
               variant="h5"
               sx={{
                 fontWeight: 800,
-                color: BLUE_PALETTE[900],
+                color: 'text.primary',
                 fontSize: '1.4rem',
                 letterSpacing: '-0.02em',
               }}
@@ -178,7 +184,9 @@ function Login() {
                           edge="end"
                           type="button"
                           size="small"
-                          sx={{ color: BLUE_PALETTE[700] }}
+                          sx={{
+                            color: isDark ? BLUE_PALETTE[300] : BLUE_PALETTE[700],
+                          }}
                         >
                           {showPassword ? (
                             <VisibilityOffRounded fontSize="small" />
