@@ -296,6 +296,22 @@ export class LeaveRequestsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const reviewResult = await tx.leaveRequest.updateMany({
+        where: { id, status: 'Pending' },
+        data: {
+          status: reviewData.status,
+          comments: (reviewData.comments || '').trim(),
+          reviewedBy: reviewerName,
+          reviewedAt: new Date(),
+        },
+      });
+
+      if (reviewResult.count === 0) {
+        throw new BadRequestException(
+          'This leave request has already been processed',
+        );
+      }
+
       if (reviewData.status === 'Approved') {
         const employee = await this.resolveEmployee(
           {
@@ -307,27 +323,33 @@ export class LeaveRequestsService {
         );
 
         if (employee) {
-          await tx.employee.update({
-            where: { id: employee.id },
-            data: {
-              leaveBalance: Math.max(
-                0,
-                employee.leaveBalance - leaveRequest.days,
-              ),
+          const deducted = await tx.employee.updateMany({
+            where: {
+              id: employee.id,
+              leaveBalance: { gte: leaveRequest.days },
             },
+            data: { leaveBalance: { decrement: leaveRequest.days } },
           });
+
+          if (deducted.count === 0) {
+            await tx.employee.updateMany({
+              where: {
+                id: employee.id,
+                leaveBalance: { lt: leaveRequest.days },
+              },
+              data: { leaveBalance: 0 },
+            });
+          }
         }
       }
 
-      return tx.leaveRequest.update({
+      const reviewedRequest = await tx.leaveRequest.findUnique({
         where: { id },
-        data: {
-          status: reviewData.status,
-          comments: (reviewData.comments || '').trim(),
-          reviewedBy: reviewerName,
-          reviewedAt: new Date(),
-        },
       });
+      if (!reviewedRequest) {
+        throw new NotFoundException('Leave request not found');
+      }
+      return reviewedRequest;
     });
   }
 

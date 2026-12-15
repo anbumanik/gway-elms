@@ -117,7 +117,8 @@ export class EmployeesService implements OnModuleInit {
     const sortField = (allowedSortFields as readonly string[]).includes(sortBy)
       ? sortBy
       : 'createdAt';
-    const sortDirection: Prisma.SortOrder = sortOrder === 'asc' ? 'asc' : 'desc';
+    const sortDirection: Prisma.SortOrder =
+      sortOrder === 'asc' ? 'asc' : 'desc';
     const orderBy: Prisma.EmployeeOrderByWithRelationInput = {
       [sortField]: sortDirection,
     };
@@ -232,7 +233,7 @@ export class EmployeesService implements OnModuleInit {
             department: createData.department.trim(),
             designation: createData.designation.trim(),
             role,
-            isActive: true,
+            isActive: newEmployee.status !== 'Inactive',
             isTemporaryPassword: true,
             tempPasswordExpires: expiresIn24Hours,
           },
@@ -293,38 +294,42 @@ export class EmployeesService implements OnModuleInit {
           : 'EMPLOYEE'
         : (employee.role as EmployeeRole);
 
-    const updatedEmployee = await this.prisma.employee.update({
-      where: { id },
-      data: {
-        employeeId: nextEmployeeId,
-        email: nextEmail,
-        name:
-          updateData.name !== undefined ? updateData.name.trim() : employee.name,
-        phone:
-          updateData.phone !== undefined
-            ? updateData.phone.trim()
-            : employee.phone,
-        role: nextRole,
-        department:
-          updateData.department !== undefined
-            ? updateData.department.trim()
-            : employee.department,
-        designation:
-          updateData.designation !== undefined
-            ? updateData.designation.trim()
-            : employee.designation,
-        doj: updateData.doj !== undefined ? updateData.doj : employee.doj,
-        leaveBalance:
-          updateData.leaveBalance !== undefined
-            ? Number(updateData.leaveBalance)
-            : employee.leaveBalance,
-        status:
-          updateData.status !== undefined ? updateData.status : employee.status,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const updatedEmployee = await tx.employee.update({
+        where: { id },
+        data: {
+          employeeId: nextEmployeeId,
+          email: nextEmail,
+          name:
+            updateData.name !== undefined
+              ? updateData.name.trim()
+              : employee.name,
+          phone:
+            updateData.phone !== undefined
+              ? updateData.phone.trim()
+              : employee.phone,
+          role: nextRole,
+          department:
+            updateData.department !== undefined
+              ? updateData.department.trim()
+              : employee.department,
+          designation:
+            updateData.designation !== undefined
+              ? updateData.designation.trim()
+              : employee.designation,
+          doj: updateData.doj !== undefined ? updateData.doj : employee.doj,
+          leaveBalance:
+            updateData.leaveBalance !== undefined
+              ? Number(updateData.leaveBalance)
+              : employee.leaveBalance,
+          status:
+            updateData.status !== undefined
+              ? updateData.status
+              : employee.status,
+        },
+      });
 
-    try {
-      await this.prisma.user.updateMany({
+      await tx.user.updateMany({
         where: { email: previousEmail },
         data: {
           name: updatedEmployee.name,
@@ -333,14 +338,12 @@ export class EmployeesService implements OnModuleInit {
           department: updatedEmployee.department,
           designation: updatedEmployee.designation,
           email: updatedEmployee.email,
+          isActive: updatedEmployee.status !== 'Inactive',
         },
       });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error('Failed to sync employee update to user:', message);
-    }
 
-    return updatedEmployee;
+      return updatedEmployee;
+    });
   }
 
   async remove(id: string): Promise<{ message: string }> {
