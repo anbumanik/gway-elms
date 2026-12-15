@@ -3,10 +3,7 @@ export type EmployeeRole = 'EMPLOYEE' | 'MANAGER';
 export type ActiveStatus = 'Active' | 'Inactive';
 export type EmployeeStatus = 'Active' | 'Inactive' | 'On Leave';
 export type LeaveRequestStatus =
-  | 'Pending'
-  | 'Approved'
-  | 'Rejected'
-  | 'Cancelled';
+  'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
 
 export interface User {
   id?: string;
@@ -42,6 +39,10 @@ export interface ProfileResponse {
 export interface LoginValues {
   email: string;
   password: string;
+}
+
+export interface ForgotPasswordValues {
+  email: string;
 }
 
 export interface RegisterValues {
@@ -80,6 +81,7 @@ export interface Employee {
   doj: string;
   leaveBalance: number;
   status: EmployeeStatus;
+  isTemporaryPassword?: boolean;
 }
 
 export interface EmployeeFormValues {
@@ -110,6 +112,20 @@ export interface PaginatedEmployeesResponse {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+export interface PasswordResetRequest {
+  id: string;
+  name: string;
+  email: string;
+  requestedAt: string;
+  accountId: string;
+}
+
+export interface TemporaryPasswordResponse {
+  message: string;
+  isTemporaryPassword: boolean;
+  tempPasswordExpires: string | null;
 }
 
 export interface Department {

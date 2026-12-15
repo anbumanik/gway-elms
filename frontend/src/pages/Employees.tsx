@@ -3,8 +3,11 @@ import {
   ArrowBackRounded,
   DeleteOutlineRounded,
   EditOutlined,
+  VisibilityOffRounded,
+  VisibilityRounded,
 } from '@mui/icons-material';
 import {
+  Alert,
   Box,
   Chip,
   Divider,
@@ -12,6 +15,7 @@ import {
   Paper,
   Stack,
   Typography,
+  Tooltip,
   useTheme,
 } from '@mui/material';
 import { useFormik } from 'formik';
@@ -34,6 +38,8 @@ import {
   createEmployeeRequest,
   deleteEmployeeRequest,
   fetchEmployeesRequest,
+  fetchPasswordResetRequestsRequest,
+  toggleTemporaryPasswordRequest,
   updateEmployeeRequest,
 } from '../redux/employeeSlice';
 import { useAppDispatch, useAppSelector } from '../redux/hooks';
@@ -110,9 +116,14 @@ const Employees = () => {
   const isDark = theme.palette.mode === 'dark';
 
   const dispatch = useAppDispatch();
-  const { items: employees, total, loading, submitting, error } = useAppSelector(
-    (state) => state.employees,
-  );
+  const {
+    items: employees,
+    total,
+    loading,
+    submitting,
+    error,
+    passwordResetRequests,
+  } = useAppSelector((state) => state.employees);
   const departments = useAppSelector((state) => state.departments.items);
 
   const [search, setSearch] = useState('');
@@ -148,6 +159,15 @@ const Employees = () => {
   useEffect(() => {
     dispatch(fetchEmployeesRequest(queryParams));
   }, [dispatch, queryParams]);
+
+  useEffect(() => {
+    dispatch(fetchPasswordResetRequestsRequest());
+    const timer = window.setInterval(
+      () => dispatch(fetchPasswordResetRequestsRequest()),
+      30000,
+    );
+    return () => window.clearInterval(timer);
+  }, [dispatch]);
 
   const departmentOptions: SelectOption[] =
     departments.length > 0
@@ -258,6 +278,16 @@ const Employees = () => {
     );
   };
 
+  const handleTemporaryPassword = (id: string, enabled: boolean) => {
+    dispatch(
+      toggleTemporaryPasswordRequest({
+        id,
+        enabled,
+        params: queryParams,
+      }),
+    );
+  };
+
   const columns: Column<Employee>[] = [
     { field: 'employeeId', headerName: 'Emp ID', sortable: true, nowrap: true },
     { field: 'name', headerName: 'Name', sortable: true, nowrap: true },
@@ -321,6 +351,48 @@ const Employees = () => {
           >
             <EditOutlined fontSize="small" />
           </IconButton>
+
+          <Tooltip
+            title={
+              row.isTemporaryPassword
+                ? 'Disable temporary phone password'
+                : 'Enable temporary phone password'
+            }
+          >
+            <span>
+              <IconButton
+                size="small"
+                onClick={() =>
+                  handleTemporaryPassword(
+                    String(row.id || row._id || ''),
+                    !row.isTemporaryPassword,
+                  )
+                }
+                disabled={
+                  submitting ||
+                  (row.status === 'Inactive' && !row.isTemporaryPassword)
+                }
+                aria-label={
+                  row.isTemporaryPassword
+                    ? 'Disable temporary phone password'
+                    : 'Enable temporary phone password'
+                }
+                sx={{
+                  color: row.isTemporaryPassword
+                    ? '#15803d'
+                    : isDark
+                      ? BLUE_PALETTE[300]
+                      : BLUE_PALETTE[700],
+                }}
+              >
+                {row.isTemporaryPassword ? (
+                  <VisibilityRounded fontSize="small" />
+                ) : (
+                  <VisibilityOffRounded fontSize="small" />
+                )}
+              </IconButton>
+            </span>
+          </Tooltip>
 
           <IconButton
             size="small"
@@ -610,6 +682,43 @@ const Employees = () => {
         <Typography color="error" sx={{ mb: 2 }}>
           {error}
         </Typography>
+      )}
+
+      {passwordResetRequests.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2.5 }}>
+          <Stack spacing={1.5}>
+            <Typography sx={{ fontWeight: 700 }}>
+              Employee password reset requests
+            </Typography>
+            {passwordResetRequests.map((request) => {
+              return (
+                <Box
+                  key={request.id}
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: { xs: 'flex-start', sm: 'center' },
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    gap: 1,
+                  }}
+                >
+                  <Typography variant="body2">
+                    {request.name} ({request.email}) requested a password reset.
+                  </Typography>
+                  <Button
+                    variant="contained"
+                    disabled={submitting}
+                    onClick={() =>
+                      handleTemporaryPassword(request.accountId, true)
+                    }
+                  >
+                    Enable phone temporary password
+                  </Button>
+                </Box>
+              );
+            })}
+          </Stack>
+        </Alert>
       )}
 
       <Paper

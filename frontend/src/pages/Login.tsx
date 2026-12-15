@@ -23,7 +23,8 @@ import * as Yup from 'yup';
 
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
-import { loginRequest } from '../redux/authSlice';
+import Modal from '../components/common/Modal';
+import { forgotPasswordRequest, loginRequest } from '../redux/authSlice';
 import { useAppDispatch, useAppSelector } from '../redux/hooks';
 import { BLUE_PALETTE } from '../theme';
 import type { LoginValues } from '../types';
@@ -44,10 +45,13 @@ function Login() {
   const isDark = theme.palette.mode === 'dark';
 
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
 
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { loading, error } = useAppSelector((state) => state.auth);
+  const { loading, forgotPasswordLoading, error } = useAppSelector(
+    (state) => state.auth,
+  );
 
   const formik = useFormik<LoginValues>({
     initialValues: {
@@ -66,6 +70,29 @@ function Login() {
       );
     },
   });
+
+  const forgotPasswordFormik = useFormik<{ email: string }>({
+    initialValues: { email: '' },
+    validationSchema: Yup.object({
+      email: Yup.string()
+        .trim()
+        .email('Please enter a valid email address')
+        .required('Email is required'),
+    }),
+    onSubmit: (values) => {
+      dispatch(
+        forgotPasswordRequest({
+          values: { email: values.email.trim() },
+          onSuccess: () => setForgotPasswordOpen(false),
+        }),
+      );
+    },
+  });
+
+  const openForgotPassword = () => {
+    forgotPasswordFormik.setFieldValue('email', formik.values.email);
+    setForgotPasswordOpen(true);
+  };
 
   const handleTogglePassword = () => {
     setShowPassword((prev) => !prev);
@@ -200,6 +227,18 @@ function Login() {
                 }}
               />
 
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button
+                  type="button"
+                  variant="text"
+                  color="secondary"
+                  onClick={openForgotPassword}
+                  sx={{ minWidth: 0, px: 0 }}
+                >
+                  Forgot password?
+                </Button>
+              </Box>
+
               <Button
                 type="submit"
                 fullWidth
@@ -215,6 +254,59 @@ function Login() {
           </Box>
         </CardContent>
       </Card>
+
+      <Modal
+        open={forgotPasswordOpen}
+        onClose={() => setForgotPasswordOpen(false)}
+        title="Forgot password"
+      >
+        <Box
+          component="form"
+          onSubmit={forgotPasswordFormik.handleSubmit}
+          sx={{ pt: 1 }}
+        >
+          <Stack spacing={2}>
+            <Typography variant="body2" color="text.secondary">
+              Enter your employee email. An administrator will review your
+              temporary password request.
+            </Typography>
+            <Input
+              label="Email Address"
+              name="email"
+              type="email"
+              required
+              value={forgotPasswordFormik.values.email}
+              onChange={forgotPasswordFormik.handleChange}
+              onBlur={forgotPasswordFormik.handleBlur}
+              error={Boolean(
+                forgotPasswordFormik.touched.email &&
+                forgotPasswordFormik.errors.email,
+              )}
+              helperText={
+                forgotPasswordFormik.touched.email &&
+                forgotPasswordFormik.errors.email
+              }
+            />
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+              <Button
+                type="button"
+                color="secondary"
+                variant="outlined"
+                onClick={() => setForgotPasswordOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="contained"
+                loading={forgotPasswordLoading}
+              >
+                Send request
+              </Button>
+            </Box>
+          </Stack>
+        </Box>
+      </Modal>
     </Box>
   );
 }

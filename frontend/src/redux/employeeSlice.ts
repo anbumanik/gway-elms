@@ -4,6 +4,7 @@ import type {
   EmployeeFormValues,
   EmployeeQueryParams,
   PaginatedEmployeesResponse,
+  PasswordResetRequest,
 } from '../types';
 
 export interface EmployeeState {
@@ -15,6 +16,8 @@ export interface EmployeeState {
   loading: boolean;
   submitting: boolean;
   error: string | null;
+  passwordResetRequests: PasswordResetRequest[];
+  passwordResetRequestsLoading: boolean;
 }
 
 export interface CreateEmployeePayload {
@@ -36,6 +39,12 @@ export interface DeleteEmployeePayload {
   onSuccess?: () => void;
 }
 
+export interface ToggleTemporaryPasswordPayload {
+  id: string;
+  enabled: boolean;
+  params?: EmployeeQueryParams;
+}
+
 const initialState: EmployeeState = {
   items: [],
   total: 0,
@@ -45,6 +54,8 @@ const initialState: EmployeeState = {
   loading: false,
   submitting: false,
   error: null,
+  passwordResetRequests: [],
+  passwordResetRequestsLoading: false,
 };
 
 const employeeSlice = createSlice({
@@ -72,6 +83,24 @@ const employeeSlice = createSlice({
     },
     fetchEmployeesFailure: (state, action: PayloadAction<string>) => {
       state.loading = false;
+      state.error = action.payload;
+    },
+
+    fetchPasswordResetRequestsRequest: (state) => {
+      state.passwordResetRequestsLoading = true;
+    },
+    fetchPasswordResetRequestsSuccess: (
+      state,
+      action: PayloadAction<PasswordResetRequest[]>,
+    ) => {
+      state.passwordResetRequestsLoading = false;
+      state.passwordResetRequests = action.payload;
+    },
+    fetchPasswordResetRequestsFailure: (
+      state,
+      action: PayloadAction<string>,
+    ) => {
+      state.passwordResetRequestsLoading = false;
       state.error = action.payload;
     },
 
@@ -119,6 +148,21 @@ const employeeSlice = createSlice({
       state.submitting = false;
       state.error = action.payload;
     },
+
+    toggleTemporaryPasswordRequest: (
+      state,
+      _action: PayloadAction<ToggleTemporaryPasswordPayload>,
+    ) => {
+      state.submitting = true;
+      state.error = null;
+    },
+    toggleTemporaryPasswordSuccess: (state) => {
+      state.submitting = false;
+    },
+    toggleTemporaryPasswordFailure: (state, action: PayloadAction<string>) => {
+      state.submitting = false;
+      state.error = action.payload;
+    },
   },
 });
 
@@ -126,6 +170,9 @@ export const {
   fetchEmployeesRequest,
   fetchEmployeesSuccess,
   fetchEmployeesFailure,
+  fetchPasswordResetRequestsRequest,
+  fetchPasswordResetRequestsSuccess,
+  fetchPasswordResetRequestsFailure,
   createEmployeeRequest,
   createEmployeeSuccess,
   createEmployeeFailure,
@@ -135,6 +182,9 @@ export const {
   deleteEmployeeRequest,
   deleteEmployeeSuccess,
   deleteEmployeeFailure,
+  toggleTemporaryPasswordRequest,
+  toggleTemporaryPasswordSuccess,
+  toggleTemporaryPasswordFailure,
 } = employeeSlice.actions;
 
 export default employeeSlice.reducer;

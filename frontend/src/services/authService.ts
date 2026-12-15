@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   ChangePasswordResponse,
   ChangePasswordValues,
+  ForgotPasswordValues,
   LoginValues,
   ProfileResponse,
   RegisterValues,
@@ -14,6 +15,16 @@ export const loginAPI = async (
   credentials: LoginValues,
 ): Promise<AuthResponse> => {
   const response = await api.post<AuthResponse>('/auth/login', credentials);
+  return response.data;
+};
+
+export const forgotPasswordAPI = async (
+  values: ForgotPasswordValues,
+): Promise<{ message: string }> => {
+  const response = await api.post<{ message: string }>(
+    '/auth/forgot-password',
+    values,
+  );
   return response.data;
 };
 

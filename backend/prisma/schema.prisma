@@ -8,20 +8,22 @@ datasource db {
 }
 
 model User {
-  id                  String         @id @default(uuid())
-  name                String
-  email               String         @unique
-  password            String
-  phone               String         @default("")
-  department          String         @default("Administration")
-  designation         String         @default("Employee")
-  role                String         @default("EMPLOYEE")
-  isActive            Boolean        @default(true)
-  isTemporaryPassword Boolean        @default(false)
-  tempPasswordExpires DateTime?
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
-  leaveRequests       LeaveRequest[]
+  id                    String                 @id @default(uuid())
+  name                  String
+  email                 String                 @unique
+  password              String
+  phone                 String                 @default("")
+  department            String                 @default("Administration")
+  designation           String                 @default("Employee")
+  role                  String                 @default("EMPLOYEE")
+  isActive              Boolean                @default(true)
+  isTemporaryPassword   Boolean                @default(false)
+  tempPasswordExpires   DateTime?
+  previousPasswordHash  String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  leaveRequests         LeaveRequest[]
+  passwordResetRequests PasswordResetRequest[]
 
   @@map("users")
 }
@@ -91,4 +93,20 @@ model LeaveRequest {
   employee Employee? @relation(fields: [employeeRef], references: [id], onDelete: SetNull)
 
   @@map("leave_requests")
+}
+
+model PasswordResetRequest {
+  id          String    @id @default(uuid())
+  userId      String
+  name        String
+  email       String
+  status      String    @default("Pending")
+  requestedAt DateTime  @default(now())
+  reviewedAt  DateTime?
+  reviewedBy  String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, requestedAt])
+  @@map("password_reset_requests")
 }

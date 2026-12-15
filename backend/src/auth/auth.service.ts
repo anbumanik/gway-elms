@@ -179,13 +179,13 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    if (user.isTemporaryPassword && user.tempPasswordExpires) {
-      const now = new Date();
-      if (now > new Date(user.tempPasswordExpires)) {
-        throw new UnauthorizedException(
-          'Your temporary password has expired (valid for 24 hours). Please contact your administrator.',
-        );
-      }
+    if (
+      user.isTemporaryPassword &&
+      (!user.tempPasswordExpires || new Date() > user.tempPasswordExpires)
+    ) {
+      throw new UnauthorizedException(
+        'Your temporary password has expired (valid for 24 hours). Please contact your administrator.',
+      );
     }
 
     const payload: JwtPayload = {
@@ -201,6 +201,34 @@ export class AuthService implements OnModuleInit {
       message: 'Login successful',
       accessToken,
       user: this.formatUser(user),
+    };
+  }
+
+  async requestPasswordReset(email: string): Promise<{ message: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (user && ['EMPLOYEE', 'MANAGER'].includes(user.role) && user.isActive) {
+      const existingRequest = await this.prisma.passwordResetRequest.findFirst({
+        where: { userId: user.id, status: 'Pending' },
+      });
+
+      if (!existingRequest) {
+        await this.prisma.passwordResetRequest.create({
+          data: {
+            userId: user.id,
+            name: user.name,
+            email: user.email,
+          },
+        });
+      }
+    }
+
+    return {
+      message:
+        'If this email belongs to an active employee account, an administrator has been notified.',
     };
   }
 
@@ -250,7 +278,8 @@ export class AuthService implements OnModuleInit {
       where: { id: userId },
       data: {
         email: nextEmail,
-        name: updateData.name !== undefined ? updateData.name.trim() : user.name,
+        name:
+          updateData.name !== undefined ? updateData.name.trim() : user.name,
         phone:
           updateData.phone !== undefined ? updateData.phone.trim() : user.phone,
         department:
@@ -296,6 +325,7 @@ export class AuthService implements OnModuleInit {
         password: hashedPassword,
         isTemporaryPassword: false,
         tempPasswordExpires: null,
+        previousPasswordHash: null,
       },
     });
 

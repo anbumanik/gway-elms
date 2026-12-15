@@ -3,6 +3,7 @@ import { call, put, takeLatest } from 'redux-saga/effects';
 
 import {
   changePasswordAPI,
+  forgotPasswordAPI,
   getProfileAPI,
   loginAPI,
   registerAPI,
@@ -21,6 +22,10 @@ import {
   loginRequest,
   LoginRequestPayload,
   loginSuccess,
+  forgotPasswordFailure,
+  forgotPasswordRequest,
+  ForgotPasswordRequestPayload,
+  forgotPasswordSuccess,
   registerFailure,
   registerRequest,
   RegisterRequestPayload,
@@ -67,6 +72,25 @@ function* handleLogin(action: PayloadAction<LoginRequestPayload>) {
   }
 }
 
+function* handleForgotPassword(
+  action: PayloadAction<ForgotPasswordRequestPayload>,
+) {
+  try {
+    const { values, onSuccess } = action.payload;
+    const response: { message: string } = yield call(forgotPasswordAPI, values);
+    yield put(forgotPasswordSuccess());
+    showToast.success(response.message);
+    if (onSuccess) onSuccess();
+  } catch (error) {
+    const message = getErrorMessage(
+      error,
+      'Unable to submit password reset request',
+    );
+    yield put(forgotPasswordFailure(message));
+    showToast.error(message);
+  }
+}
+
 function* handleRegister(action: PayloadAction<RegisterRequestPayload>) {
   try {
     const { values, onSuccess } = action.payload;
@@ -108,11 +132,12 @@ function* handleUpdateProfile(
 ) {
   try {
     const { values, onSuccess } = action.payload;
-    const response: ProfileResponse | User = yield call(updateProfileAPI, values);
+    const response: ProfileResponse | User = yield call(
+      updateProfileAPI,
+      values,
+    );
     const updatedUser: User =
-      'user' in response && response.user
-        ? response.user
-        : (response as User);
+      'user' in response && response.user ? response.user : (response as User);
 
     localStorage.setItem('user', JSON.stringify(updatedUser));
     yield put(updateProfileSuccess(updatedUser));
@@ -164,6 +189,7 @@ function* handleChangePassword(
 
 export function* watchAuthSaga() {
   yield takeLatest(loginRequest.type, handleLogin);
+  yield takeLatest(forgotPasswordRequest.type, handleForgotPassword);
   yield takeLatest(registerRequest.type, handleRegister);
   yield takeLatest(fetchProfileRequest.type, handleFetchProfile);
   yield takeLatest(updateProfileRequest.type, handleUpdateProfile);

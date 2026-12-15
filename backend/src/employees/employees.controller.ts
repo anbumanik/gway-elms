@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import type { Employee } from '@prisma/client';
@@ -14,13 +15,17 @@ import type { Employee } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import type { AuthenticatedRequest } from '../common/interfaces/auth.interface';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
+import { ToggleTemporaryPasswordDto } from './dto/toggle-temporary-password.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
 import {
   EmployeeQuery,
   EmployeesService,
   PaginatedEmployeesResult,
+  PasswordResetRequestSummary,
+  TemporaryPasswordResult,
 } from './employees.service';
 
 @Controller('employees')
@@ -33,6 +38,28 @@ export class EmployeesController {
     @Query() query: EmployeeQuery,
   ): Promise<PaginatedEmployeesResult> {
     return this.employeesService.findAll(query);
+  }
+
+  @Get('password-reset-requests')
+  @Roles('ADMIN')
+  async findPendingPasswordResetRequests(): Promise<
+    PasswordResetRequestSummary[]
+  > {
+    return this.employeesService.findPendingPasswordResetRequests();
+  }
+
+  @Patch(':id/temporary-password')
+  @Roles('ADMIN')
+  async setTemporaryPassword(
+    @Param('id', ParseIdPipe) id: string,
+    @Body() toggleData: ToggleTemporaryPasswordDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<TemporaryPasswordResult> {
+    return this.employeesService.setTemporaryPassword(
+      id,
+      toggleData.enabled,
+      req.user.name,
+    );
   }
 
   @Get(':id')

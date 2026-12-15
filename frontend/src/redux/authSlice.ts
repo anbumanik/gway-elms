@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import type {
   ChangePasswordValues,
+  ForgotPasswordValues,
   LoginValues,
   RegisterValues,
   UpdateProfileValues,
@@ -13,6 +14,7 @@ export interface AuthState {
   loading: boolean;
   profileLoading: boolean;
   passwordLoading: boolean;
+  forgotPasswordLoading: boolean;
   error: string | null;
 }
 
@@ -31,6 +33,7 @@ const initialState: AuthState = {
   loading: false,
   profileLoading: false,
   passwordLoading: false,
+  forgotPasswordLoading: false,
   error: null,
 };
 
@@ -54,6 +57,11 @@ export interface ChangePasswordRequestPayload {
   onSuccess?: () => void;
 }
 
+export interface ForgotPasswordRequestPayload {
+  values: ForgotPasswordValues;
+  onSuccess?: () => void;
+}
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -74,6 +82,21 @@ const authSlice = createSlice({
     },
     loginFailure: (state, action: PayloadAction<string>) => {
       state.loading = false;
+      state.error = action.payload;
+    },
+
+    forgotPasswordRequest: (
+      state,
+      _action: PayloadAction<ForgotPasswordRequestPayload>,
+    ) => {
+      state.forgotPasswordLoading = true;
+      state.error = null;
+    },
+    forgotPasswordSuccess: (state) => {
+      state.forgotPasswordLoading = false;
+    },
+    forgotPasswordFailure: (state, action: PayloadAction<string>) => {
+      state.forgotPasswordLoading = false;
       state.error = action.payload;
     },
 
@@ -167,6 +190,9 @@ export const {
   loginRequest,
   loginSuccess,
   loginFailure,
+  forgotPasswordRequest,
+  forgotPasswordSuccess,
+  forgotPasswordFailure,
   registerRequest,
   registerSuccess,
   registerFailure,

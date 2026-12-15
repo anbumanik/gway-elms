@@ -1,9 +1,11 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import type { Employee, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import type { EmployeeRole } from '../common/interfaces/domain.types';
@@ -21,16 +23,77 @@ export interface EmployeeQuery {
 }
 
 export interface PaginatedEmployeesResult {
-  data: Employee[];
+  data: EmployeeWithAccountStatus[];
   total: number;
   page: number;
   limit: number;
   totalPages: number;
 }
 
+export interface EmployeeWithAccountStatus extends Employee {
+  isTemporaryPassword: boolean;
+}
+
+export interface PasswordResetRequestSummary {
+  id: string;
+  name: string;
+  email: string;
+  requestedAt: Date;
+  accountId: string;
+}
+
+export interface TemporaryPasswordResult {
+  message: string;
+  isTemporaryPassword: boolean;
+  tempPasswordExpires: Date | null;
+}
+
 @Injectable()
 export class EmployeesService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
+
+  private async includeAccountStatus(
+    employees: Employee[],
+  ): Promise<EmployeeWithAccountStatus[]> {
+    if (employees.length === 0) return [];
+
+    const users = await this.prisma.user.findMany({
+      where: { email: { in: employees.map((employee) => employee.email) } },
+      select: { email: true, isTemporaryPassword: true },
+    });
+    const temporaryPasswordByEmail = new Map(
+      users.map((user) => [user.email.toLowerCase(), user.isTemporaryPassword]),
+    );
+
+    return employees.map((employee) => ({
+      ...employee,
+      isTemporaryPassword:
+        temporaryPasswordByEmail.get(employee.email.toLowerCase()) ?? false,
+    }));
+  }
+
+  private async ensureEmployeeLoginAccount(employee: Employee): Promise<void> {
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: employee.email },
+    });
+    if (existingUser) return;
+
+    const hashedPassword = await bcrypt.hash(employee.phone, 10);
+    await this.prisma.user.create({
+      data: {
+        name: employee.name,
+        email: employee.email,
+        password: hashedPassword,
+        phone: employee.phone,
+        department: employee.department,
+        designation: employee.designation,
+        role: employee.role,
+        isActive: employee.status !== 'Inactive',
+        isTemporaryPassword: true,
+        tempPasswordExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+  }
 
   async onModuleInit(): Promise<void> {
     const count = await this.prisma.employee.count();
@@ -73,6 +136,11 @@ export class EmployeesService implements OnModuleInit {
           },
         ],
       });
+    }
+
+    const employees = await this.prisma.employee.findMany();
+    for (const employee of employees) {
+      await this.ensureEmployeeLoginAccount(employee);
     }
   }
 
@@ -128,11 +196,12 @@ export class EmployeesService implements OnModuleInit {
         where,
         orderBy,
       });
+      const employeesWithAccountStatus = await this.includeAccountStatus(data);
       return {
-        data,
-        total: data.length,
+        data: employeesWithAccountStatus,
+        total: employeesWithAccountStatus.length,
         page: 1,
-        limit: data.length || 1,
+        limit: employeesWithAccountStatus.length || 1,
         totalPages: 1,
       };
     }
@@ -150,9 +219,10 @@ export class EmployeesService implements OnModuleInit {
       }),
       this.prisma.employee.count({ where }),
     ]);
+    const employeesWithAccountStatus = await this.includeAccountStatus(data);
 
     return {
-      data,
+      data: employeesWithAccountStatus,
       total,
       page: pageNumber,
       limit: pageSize,
@@ -160,14 +230,138 @@ export class EmployeesService implements OnModuleInit {
     };
   }
 
-  async findOne(id: string): Promise<Employee> {
+  async findOne(id: string): Promise<EmployeeWithAccountStatus> {
     const employee = await this.prisma.employee.findUnique({
       where: { id },
     });
     if (!employee) {
       throw new NotFoundException('Employee not found');
     }
-    return employee;
+    const [employeeWithAccountStatus] = await this.includeAccountStatus([
+      employee,
+    ]);
+    return employeeWithAccountStatus;
+  }
+
+  async findPendingPasswordResetRequests(): Promise<
+    PasswordResetRequestSummary[]
+  > {
+    const requests = await this.prisma.passwordResetRequest.findMany({
+      where: { status: 'Pending' },
+      orderBy: { requestedAt: 'desc' },
+    });
+    const employees = await this.prisma.employee.findMany({
+      where: {
+        email: { in: requests.map((request) => request.email) },
+      },
+      select: { id: true, email: true },
+    });
+    const employeeByEmail = new Map(
+      employees.map((employee) => [employee.email.toLowerCase(), employee.id]),
+    );
+
+    return requests.map((request) => ({
+      id: request.id,
+      name: request.name,
+      email: request.email,
+      requestedAt: request.requestedAt,
+      accountId:
+        employeeByEmail.get(request.email.toLowerCase()) ?? request.userId,
+    }));
+  }
+
+  async setTemporaryPassword(
+    employeeOrUserId: string,
+    enabled: boolean,
+    reviewerName: string,
+  ): Promise<TemporaryPasswordResult> {
+    const employee = await this.prisma.employee.findUnique({
+      where: { id: employeeOrUserId },
+    });
+
+    const user = employee
+      ? await this.prisma.user.findUnique({
+          where: { email: employee.email },
+        })
+      : await this.prisma.user.findUnique({
+          where: { id: employeeOrUserId },
+        });
+    if (!user) {
+      throw new NotFoundException('Employee login account not found');
+    }
+    if (!['EMPLOYEE', 'MANAGER'].includes(user.role)) {
+      throw new NotFoundException('Employee login account not found');
+    }
+
+    if (!enabled && !user.isTemporaryPassword) {
+      return {
+        message: 'Temporary password is already disabled',
+        isTemporaryPassword: user.isTemporaryPassword,
+        tempPasswordExpires: user.tempPasswordExpires,
+      };
+    }
+
+    if (enabled && !user.isActive) {
+      throw new BadRequestException(
+        'Cannot enable a temporary password for an inactive employee',
+      );
+    }
+
+    const phone = employee?.phone || user.phone;
+    if (enabled && !phone.trim()) {
+      throw new BadRequestException(
+        'A phone number is required for the temporary password',
+      );
+    }
+
+    const previousPasswordMatchesPhone =
+      !enabled &&
+      user.previousPasswordHash !== null &&
+      (await bcrypt.compare(phone.trim(), user.previousPasswordHash));
+    const password = enabled
+      ? await bcrypt.hash(phone.trim(), 10)
+      : user.previousPasswordHash && !previousPasswordMatchesPhone
+        ? user.previousPasswordHash
+        : await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    const previousPasswordHash = enabled
+      ? user.isTemporaryPassword
+        ? user.previousPasswordHash
+        : user.password
+      : null;
+    const tempPasswordExpires = enabled
+      ? new Date(Date.now() + 24 * 60 * 60 * 1000)
+      : null;
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedUser = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          password,
+          previousPasswordHash,
+          isTemporaryPassword: enabled,
+          tempPasswordExpires,
+        },
+      });
+
+      if (enabled) {
+        await tx.passwordResetRequest.updateMany({
+          where: { userId: user.id, status: 'Pending' },
+          data: {
+            status: 'Approved',
+            reviewedBy: reviewerName,
+            reviewedAt: new Date(),
+          },
+        });
+      }
+
+      return {
+        message: enabled
+          ? 'Temporary phone password enabled for 24 hours'
+          : 'Temporary phone password disabled',
+        isTemporaryPassword: updatedUser.isTemporaryPassword,
+        tempPasswordExpires: updatedUser.tempPasswordExpires,
+      };
+    });
   }
 
   async create(createData: CreateEmployeeDto): Promise<Employee> {
@@ -215,30 +409,7 @@ export class EmployeesService implements OnModuleInit {
     });
 
     try {
-      const existingUser = await this.prisma.user.findUnique({
-        where: { email: normalizedEmail },
-      });
-
-      if (!existingUser) {
-        const phoneAsPassword = createData.phone.trim();
-        const hashedPassword = await bcrypt.hash(phoneAsPassword, 10);
-        const expiresIn24Hours = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-        await this.prisma.user.create({
-          data: {
-            name: createData.name.trim(),
-            email: normalizedEmail,
-            password: hashedPassword,
-            phone: createData.phone.trim(),
-            department: createData.department.trim(),
-            designation: createData.designation.trim(),
-            role,
-            isActive: newEmployee.status !== 'Inactive',
-            isTemporaryPassword: true,
-            tempPasswordExpires: expiresIn24Hours,
-          },
-        });
-      }
+      await this.ensureEmployeeLoginAccount(newEmployee);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('Failed to create user account for employee:', message);

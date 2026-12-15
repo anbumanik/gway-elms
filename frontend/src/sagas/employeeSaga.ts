@@ -12,6 +12,13 @@ import {
   fetchEmployeesFailure,
   fetchEmployeesRequest,
   fetchEmployeesSuccess,
+  fetchPasswordResetRequestsFailure,
+  fetchPasswordResetRequestsRequest,
+  fetchPasswordResetRequestsSuccess,
+  ToggleTemporaryPasswordPayload,
+  toggleTemporaryPasswordFailure,
+  toggleTemporaryPasswordRequest,
+  toggleTemporaryPasswordSuccess,
   updateEmployeeFailure,
   updateEmployeeRequest,
   UpdateEmployeePayload,
@@ -21,12 +28,16 @@ import {
   createEmployeeAPI,
   deleteEmployeeAPI,
   getEmployeesAPI,
+  getPasswordResetRequestsAPI,
+  setTemporaryPasswordAPI,
   updateEmployeeAPI,
 } from '../services/employeeService';
 import type {
   ApiErrorShape,
   EmployeeQueryParams,
   PaginatedEmployeesResponse,
+  PasswordResetRequest,
+  TemporaryPasswordResponse,
 } from '../types';
 import { showToast } from '../utils/toast';
 
@@ -45,10 +56,47 @@ function* handleFetchEmployees(
     yield put(fetchEmployeesSuccess(data));
   } catch (error) {
     yield put(
-      fetchEmployeesFailure(
-        getErrorMessage(error, 'Unable to load employees'),
+      fetchEmployeesFailure(getErrorMessage(error, 'Unable to load employees')),
+    );
+  }
+}
+
+function* handleFetchPasswordResetRequests() {
+  try {
+    const data: PasswordResetRequest[] = yield call(
+      getPasswordResetRequestsAPI,
+    );
+    yield put(fetchPasswordResetRequestsSuccess(data));
+  } catch (error) {
+    yield put(
+      fetchPasswordResetRequestsFailure(
+        getErrorMessage(error, 'Unable to load password reset requests'),
       ),
     );
+  }
+}
+
+function* handleToggleTemporaryPassword(
+  action: PayloadAction<ToggleTemporaryPasswordPayload>,
+) {
+  try {
+    const { id, enabled, params } = action.payload;
+    const response: TemporaryPasswordResponse = yield call(
+      setTemporaryPasswordAPI,
+      id,
+      enabled,
+    );
+    yield put(toggleTemporaryPasswordSuccess());
+    showToast.success(response.message);
+    yield put(fetchEmployeesRequest(params || {}));
+    yield put(fetchPasswordResetRequestsRequest());
+  } catch (error) {
+    const message = getErrorMessage(
+      error,
+      'Unable to update temporary password',
+    );
+    yield put(toggleTemporaryPasswordFailure(message));
+    showToast.error(message);
   }
 }
 
@@ -99,7 +147,15 @@ function* handleDeleteEmployee(action: PayloadAction<DeleteEmployeePayload>) {
 
 export function* watchEmployeeSaga() {
   yield takeLatest(fetchEmployeesRequest.type, handleFetchEmployees);
+  yield takeLatest(
+    fetchPasswordResetRequestsRequest.type,
+    handleFetchPasswordResetRequests,
+  );
   yield takeLatest(createEmployeeRequest.type, handleCreateEmployee);
   yield takeLatest(updateEmployeeRequest.type, handleUpdateEmployee);
   yield takeLatest(deleteEmployeeRequest.type, handleDeleteEmployee);
+  yield takeLatest(
+    toggleTemporaryPasswordRequest.type,
+    handleToggleTemporaryPassword,
+  );
 }

@@ -4,6 +4,8 @@ import type {
   EmployeeFormValues,
   EmployeeQueryParams,
   PaginatedEmployeesResponse,
+  PasswordResetRequest,
+  TemporaryPasswordResponse,
 } from '../types';
 
 export const getEmployeesAPI = async (
@@ -12,6 +14,26 @@ export const getEmployeesAPI = async (
   const response = await api.get<PaginatedEmployeesResponse>('/employees', {
     params,
   });
+  return response.data;
+};
+
+export const getPasswordResetRequestsAPI = async (): Promise<
+  PasswordResetRequest[]
+> => {
+  const response = await api.get<PasswordResetRequest[]>(
+    '/employees/password-reset-requests',
+  );
+  return response.data;
+};
+
+export const setTemporaryPasswordAPI = async (
+  id: string,
+  enabled: boolean,
+): Promise<TemporaryPasswordResponse> => {
+  const response = await api.patch<TemporaryPasswordResponse>(
+    `/employees/${id}/temporary-password`,
+    { enabled },
+  );
   return response.data;
 };
 
